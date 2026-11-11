@@ -39,6 +39,24 @@ let lastTurn = null;
 let here = null;
 let micArmed = false;
 let micStarting = false;
+let micLatched = false; // a quick tap keeps listening until the next tap
+// A press shorter than this is a tap (toggle); nobody asks a question in under a second, and slow
+// mouse/trackpad clicks reach ~700 ms.
+const TAP_MS = 800;
+const NOTHING_HEARD =
+  "I didn't catch that. Tap the mic, ask your weather question, then tap again (or hold the mic while you speak).";
+const BLOCKED = "The microphone is blocked for this page. Allow it from the icon in the address bar, or open the site in Chrome or Edge.";
+const MIC_ERRORS = {
+  "not-allowed": BLOCKED,
+  "service-not-allowed": BLOCKED,
+  network: "The browser's speech recognition needs internet (Chrome sends the audio to Google). Check the connection or type the question.",
+  "audio-capture": "No microphone was found. Check that one is connected and selected in Windows sound settings.",
+  "language-not-supported": "This browser cannot recognise that language. Set Mic to auto or English, or type the question.",
+};
+let dialectsByLang = {
+  hi: ["standard", "bhojpuri", "haryanvi", "bambaiya"],
+  ta: ["standard", "chennai", "kongu", "madurai", "nellai"],
+};
 
 const prettyDate = (d) => {
   if (!d) return "—";
@@ -126,9 +144,97 @@ function renderSpeech(res) {
   el.innerHTML = `<span class="muted">${escapeHtml(wording)}</span><br>${escapeHtml(res.speech_text)}`;
 }
 
+function renderDialectScores(scores) {
+  $("#dscores").innerHTML = (scores || [])
+    .slice(0, 4)
+    .map((s) => {
+      const pct = Math.round((s.score || 0) * 100);
+      return `<div class="dscore"><span>${escapeHtml(DIALECT[s.dialect] || s.dialect)}</span><i style="width:${pct}%"></i><b>${pct}%</b></div>`;
+    })
+    .join("");
+}
+
+function renderRewrites(el, rewrites) {
+  el.textContent = (rewrites || []).map((r) => `${r.from} → ${r.to}`).join("  ·  ");
+  el.hidden = !el.textContent;
+}
+
+// Speech place correction under the reply: what Whisper wrote and the city used, or buttons to pick a city.
+function attachSpeechPlace(bubble, data, replyLang) {
+  const sp = data.speech_place;
+  if (!sp) return;
+  if (sp.status === "corrected") {
+    const note = document.createElement("div");
+    note.className = "rewrites";
+    note.textContent = `Speech correction: heard “${sp.heard}” → ${sp.canonical}`;
+    bubble.append(note);
+    return;
+  }
+  const lang = data.reply_lang;
+  const row = document.createElement("div");
+  row.className = "dialect-pick";
+  row.innerHTML =
+    `<span>Which city?</span>` +
+    sp.options.map((o, i) => `<button type="button" data-i="${i}">${escapeHtml(o.names[lang] || o.canonical)}</button>`).join("");
+  row.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn || busy) return;
+    const o = sp.options[Number(btn.dataset.i)];
+    btn.classList.add("on");
+    ask(data.text, replyLang, "speech", data.lang, { canonical: o.canonical, label: o.names[data.lang] || o.canonical });
+  });
+  bubble.append(row);
+}
+
+// Reply dialect picker under a Hindi/Tamil answer: re-renders the same grounded reply in another dialect.
+function attachDialectPicker(bubble, data) {
+  const lang = data.reply_lang;
+  const options = dialectsByLang[lang] || [];
+  if (options.length < 2 || !data.response_standard) return;
+  const row = document.createElement("div");
+  row.className = "dialect-pick";
+  row.innerHTML =
+    `<span>Reply dialect</span>` +
+    options.map((d) => `<button type="button" data-d="${d}">${escapeHtml(DIALECT[d] || d)}</button>`).join("");
+  const rewrites = document.createElement("div");
+  rewrites.className = "rewrites";
+  bubble.append(row, rewrites);
+  const mark = (dialect, list) => {
+    $$("button", row).forEach((b) => b.classList.toggle("on", b.dataset.d === dialect));
+    renderRewrites(rewrites, list);
+  };
+  mark(data.reply_dialect || "standard", data.reply_rewrites);
+  row.addEventListener("click", async (e) => {
+    const btn = e.target.closest("button");
+    if (!btn || btn.classList.contains("on") || row.classList.contains("busy")) return;
+    row.classList.add("busy");
+    try {
+      const res = await fetch("/api/restyle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: data.response_standard, lang, dialect: btn.dataset.d }),
+      });
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.error || "regenerate failed");
+      $(".msg-text", bubble).textContent = out.response;
+      mark(out.reply_dialect, out.reply_rewrites);
+      if (lang === data.speech_lang) {
+        renderSpeech(out);
+        whenAudioStarts(out);
+      }
+    } catch (err) {
+      rewrites.textContent = "Could not regenerate: " + err.message;
+      rewrites.hidden = false;
+    } finally {
+      row.classList.remove("busy");
+    }
+  });
+}
+
 function inspect(res) {
   $("#fact-lang").textContent = LANG[res.lang] || res.lang || "—";
   $("#fact-dialect").textContent = DIALECT[res.dialect] || res.dialect || "—";
+  renderDialectScores(res.dialect_scores);
   $("#fact-intent").textContent = res.nlu ? res.nlu.intent : "—";
   const mode = res.mode || "idle";
   const mp = $("#mode-pill");
@@ -152,7 +258,7 @@ const NLP_STEPS = [
   { t: "Dialogue state", d: "The place and date carry into the next turn even if you switch language." },
   { t: "Weather grounding", d: "Open-Meteo forecast. Every temperature and rain percentage in the reply comes from this payload." },
   { t: "Travel time", d: "If you asked how long the journey is: road distance to the place in context, slowed by that forecast." },
-  { t: "Reply generation", d: "A template in the question language, then dialect wording and one neural voice." },
+  { t: "Reply generation", d: "A grounded template in the reply language, then dialect transfer into the dialect you spoke, and one neural voice." },
 ];
 
 const STOP_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>`;
@@ -241,6 +347,7 @@ function addBubble(kind, text, meta) {
   who.className = "who";
   who.textContent = kind === "user" ? "You" : "NLP Weather AI";
   const body = document.createElement("div");
+  body.className = "msg-text";
   body.textContent = text;
   li.append(who, body);
   if (kind === "bot") li.append(stopControl("Stop this answer"));
@@ -375,17 +482,18 @@ function stopAsk() {
   $("#q").focus();
 }
 
-async function ask(text, replyLang, via, heardLang) {
+// `choice`: the city picked after a "did you mean A or B?" reply; the original transcript is sent again with it.
+async function ask(text, replyLang, via, heardLang, choice) {
   if (!text || busy) return;
   const gen = ++askGen;
   armStop(text);
   askAbort = new AbortController();
-  const badges = [{ text: via === "speech" ? "speech" : "text" }];
+  const badges = [{ text: choice ? "choice" : via === "speech" ? "speech" : "text" }];
   if (via === "speech" && heardLang && heardLang !== "auto") {
     badges.push({ text: `heard ${LANG[heardLang] || heardLang}`, cls: `lang-${heardLang}` });
   }
   if (replyLang && replyLang !== "auto") badges.push({ text: `reply ${replyLang}` });
-  const userBubble = addBubble("user", text, badges);
+  const userBubble = addBubble("user", choice ? choice.label : text, badges);
   lastTurn = { text, user: userBubble, bot: null };
   runStages(NLP_STEPS, "Understanding the question");
   try {
@@ -393,7 +501,13 @@ async function ask(text, replyLang, via, heardLang) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal: askAbort.signal,
-      body: JSON.stringify({ text, reply_lang: replyLang || "auto", here }),
+      body: JSON.stringify({
+        text,
+        reply_lang: replyLang || "auto",
+        here,
+        speech: via === "speech",
+        place_choice: choice ? choice.canonical : undefined,
+      }),
     });
     const data = await res.json();
     if (gen !== askGen) return;
@@ -415,6 +529,8 @@ async function ask(text, replyLang, via, heardLang) {
       { text: data.nlu.intent },
     ]);
     if (lastTurn && lastTurn.user === userBubble) lastTurn.bot = botBubble;
+    attachSpeechPlace(botBubble, data, replyLang);
+    attachDialectPicker(botBubble, data);
     inspect(data);
     if (currentAudio) {
       currentAudio.addEventListener(
@@ -446,6 +562,7 @@ async function resetConversation() {
   $("#fact-intent").textContent = "—";
   $("#mode-pill").textContent = "idle";
   $("#mode-pill").className = "";
+  renderDialectScores([]);
   renderSlots({}, {});
   renderWeather(null);
   renderSpeech(null);
@@ -511,12 +628,12 @@ async function blobToB64(blob) {
 
 function setMicHot(on) {
   $("#mic").classList.toggle("hot", on);
-  $("#mic").title = on ? "Release to send" : "Hold to talk";
+  $("#mic").title = on ? "Tap again (or release) to send" : "Tap or hold to talk";
   const hint = $("#mic-hint");
   if (hint) {
     hint.textContent = on
-      ? "Listening… release to send"
-      : "Hold mic to talk · release to send. If Hindi or Tamil is heard as English, set Mic to that language.";
+      ? "Listening… tap the mic again (or release) to send"
+      : "Tap mic, speak, tap again to send (or hold and release). If Hindi or Tamil is heard as English, set Mic to that language.";
   }
   const overlay = $("#listen");
   if (overlay) overlay.hidden = !on;
@@ -542,12 +659,19 @@ function listenBrowser() {
     $("#q").value = (finalText + " " + interim).trim();
   };
   rec.onerror = (e) => {
-    if (e.error !== "no-speech" && e.error !== "aborted") {
-      addBubble("bot", "Mic error: " + e.error);
+    if (e.error === "no-speech" || e.error === "aborted") return;
+    // A blocked mic or a missing network does not fix itself on restart: report it once and stop.
+    rec.failed = true;
+    addBubble("bot", MIC_ERRORS[e.error] || "Mic error: " + e.error);
+    if (recorder && recorder.browser === rec) {
+      recorder = null;
+      micArmed = false;
+      micLatched = false;
+      setMicHot(false);
     }
   };
   rec.onend = () => {
-    if (micArmed && recorder && recorder.browser === rec) {
+    if (!rec.failed && micArmed && recorder && recorder.browser === rec) {
       try {
         rec.start();
       } catch (_) {}
@@ -589,8 +713,10 @@ async function startMic() {
     }, 15000);
   } catch (err) {
     micArmed = false;
+    micLatched = false;
     setMicHot(false);
-    addBubble("bot", "Microphone permission is needed to ask by voice.");
+    const key = { NotAllowedError: "not-allowed", SecurityError: "not-allowed", NotFoundError: "audio-capture" }[err.name];
+    addBubble("bot", MIC_ERRORS[key] || "Could not start the microphone: " + err.message);
   } finally {
     micStarting = false;
   }
@@ -599,19 +725,29 @@ async function startMic() {
 async function releaseMic() {
   if (!micArmed && !recorder) return;
   micArmed = false;
+  micLatched = false;
   const rec = recorder;
   recorder = null;
   setMicHot(false);
   if (!rec) return;
 
   if (rec.browser) {
-    try {
-      rec.browser.onend = null;
-      rec.browser.stop();
-    } catch (_) {}
+    const r = rec.browser;
+    // Cloud recognisers send the last words after stop(); wait for "end" so they are not lost.
+    await new Promise((done) => {
+      r.onend = done;
+      setTimeout(done, 3000);
+      try {
+        r.stop();
+      } catch (_) {
+        done();
+      }
+    });
+    r.onresult = null;
+    if (r.failed) return;
     const text = $("#q").value.trim();
-    if (Date.now() - (rec.startedAt || 0) < 350 || text.length < 2) {
-      addBubble("bot", "Hold the mic a bit longer, then speak your weather question.");
+    if (text.length < 2) {
+      addBubble("bot", NOTHING_HEARD);
       return;
     }
     $("#q").value = "";
@@ -629,7 +765,7 @@ async function releaseMic() {
   const heldMs = Date.now() - (rec.startedAt || 0);
   const len = rec.chunks.reduce((a, c) => a + c.length, 0);
   if (heldMs < 350 || len < sampleRate * 0.35) {
-    addBubble("bot", "Hold the mic a bit longer, then speak your weather question.");
+    addBubble("bot", NOTHING_HEARD);
     return;
   }
   const samples = new Float32Array(len);
@@ -667,22 +803,35 @@ async function releaseMic() {
 
 function bindPushToTalk() {
   const mic = $("#mic");
+  let downAt = 0;
   const onDown = (e) => {
     if (busy || mic.disabled) return;
     e.preventDefault();
     if (e.button != null && e.button !== 0) return;
+    if (micLatched) {
+      releaseMic(); // second tap sends
+      return;
+    }
     if (micArmed || recorder || micStarting) return;
+    downAt = e.timeStamp;
     startMic();
   };
   const onUp = (e) => {
     e.preventDefault();
-    if (micArmed || recorder) releaseMic();
+    if (micLatched || !(micArmed || recorder)) return;
+    // A quick tap (a normal click) keeps listening until the next tap; a long press sends on release.
+    // Event timestamps, so a busy page cannot turn a click into a too-short hold.
+    if (e.timeStamp - downAt < TAP_MS) {
+      micLatched = true;
+      return;
+    }
+    releaseMic();
   };
   mic.addEventListener("pointerdown", onDown);
   mic.addEventListener("pointerup", onUp);
   mic.addEventListener("pointercancel", onUp);
   mic.addEventListener("pointerleave", (e) => {
-    if (micArmed && (e.buttons === 0 || e.pointerType === "touch")) releaseMic();
+    if (micArmed && !micLatched && (e.buttons === 0 || e.pointerType === "touch")) releaseMic();
   });
   // Avoid accidental click-toggle after pointer events.
   mic.addEventListener("click", (e) => e.preventDefault());
@@ -703,6 +852,7 @@ function asrLangCode() {
 function applyHealth(h) {
   $("#nlu-pill").textContent = h.nlu || "NLU";
   $("#wx-pill").textContent = h.offline ? "mock weather" : "Open-Meteo";
+  if (h.dialects) dialectsByLang = h.dialects;
   asrReady = !!h.asr;
   $("#asr-pill").textContent = h.asr ? (h.asr_model || "Whisper").replace("openai/", "") : browserAsr() ? "browser mic" : "Mic…";
   $("#asr-pill").classList.toggle("ghost", !h.asr);
@@ -719,8 +869,10 @@ function setInfoOpen(open) {
 async function loadInfoMetrics() {
   try {
     const m = await fetch("/api/metrics").then((r) => r.json());
-    const w = (m.weather && m.weather.muril_dialect) || {};
-    const c = (m.context && m.context.muril_dialect) || {};
+    // Numbers of the model that is actually loaded; the original muril_dialect report otherwise.
+    const name = m.active && m.weather && m.weather[m.active] ? m.active : "muril_dialect";
+    const w = (m.weather && m.weather[name]) || {};
+    const c = (m.context && m.context[name]) || {};
     const d = m.dialect_id || {};
     const svm = d.svm || d;
     const dialectF1 = ((svm.macro_f1 || 0.923) * (svm.macro_f1 < 1.5 ? 100 : 1)).toFixed(1);

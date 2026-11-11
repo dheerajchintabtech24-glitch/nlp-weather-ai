@@ -1,0 +1,604 @@
+[
+ {
+  "url": "https://aclanthology.org/2020.emnlp-main.588/",
+  "cited_in": [
+   "README.md"
+  ],
+  "status": 200,
+  "final_url": "https://aclanthology.org/2020.emnlp-main.588/",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "SLURP: A Spoken Language Understanding Resource Package - ACL Anthology"
+ },
+ {
+  "url": "https://aclanthology.org/2023.acl-long.235/",
+  "cited_in": [
+   "README.md",
+   "index.html"
+  ],
+  "status": 200,
+  "final_url": "https://aclanthology.org/2023.acl-long.235/",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "MASSIVE: A 1M-Example Multilingual Natural Language Understanding Dataset with 51 Typologically-Diverse Languages - ACL Anthology"
+ },
+ {
+  "url": "https://aclanthology.org/W18-3901/",
+  "cited_in": [
+   "REFERENCES.md",
+   "index.html"
+  ],
+  "status": 200,
+  "final_url": "https://aclanthology.org/W18-3901/",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "Language Identification and Morphosyntactic Tagging: The Second VarDial Evaluation Campaign - ACL Anthology"
+ },
+ {
+  "url": "https://amazon-massive-nlu-dataset.s3.amazonaws.com/amazon-massive-dataset-1.1.tar.gz",
+  "cited_in": [
+   "REFERENCES.md",
+   "config.py"
+  ],
+  "status": 200,
+  "final_url": "https://amazon-massive-nlu-dataset.s3.amazonaws.com/amazon-massive-dataset-1.1.tar.gz",
+  "redirects": [],
+  "content_type": "application/x-gzip",
+  "title": ""
+ },
+ {
+  "url": "https://api.open-meteo.com/v1/forecast",
+  "cited_in": [
+   "weather.py"
+  ],
+  "status": 200,
+  "final_url": "https://api.open-meteo.com/v1/forecast",
+  "redirects": [],
+  "content_type": "application/json",
+  "title": ""
+ },
+ {
+  "url": "https://arxiv.org/abs/1902.10909",
+  "cited_in": [
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://arxiv.org/abs/1902.10909",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "[1902.10909] BERT for Joint Intent Classification and Slot Filling"
+ },
+ {
+  "url": "https://arxiv.org/abs/2103.10730",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md",
+   "index.html"
+  ],
+  "status": 200,
+  "final_url": "https://arxiv.org/abs/2103.10730",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "[2103.10730] MuRIL: Multilingual Representations for Indian Languages"
+ },
+ {
+  "url": "https://arxiv.org/abs/2305.15386",
+  "cited_in": [
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://arxiv.org/abs/2305.15386",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "[2305.15386] Vistaar: Diverse Benchmarks and Training Sets for Indian Language ASR"
+ },
+ {
+  "url": "https://creativecommons.org/licenses/by/4.0/",
+  "cited_in": [
+   "index.html"
+  ],
+  "status": 200,
+  "final_url": "https://creativecommons.org/licenses/by/4.0/",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "Deed - Attribution 4.0 International - Creative Commons"
+ },
+ {
+  "url": "https://doi.org/10.1016/j.procs.2018.03.005",
+  "cited_in": [
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S1877050918302187",
+  "redirects": [
+   "302 https://doi.org/10.1016/j.procs.2018.03.005"
+  ],
+  "content_type": "text/html",
+  "title": "Redirecting"
+ },
+ {
+  "url": "https://doi.org/10.1017/S1351324920000492",
+  "cited_in": [
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://www.cambridge.org/core/journals/natural-language-engineering/article/abs/natural-language-processing-for-similar-languages-varieties-and-dialects-a-survey/229652C86E329F83346BB6C66B9521A6",
+  "redirects": [
+   "302 https://doi.org/10.1017/S1351324920000492",
+   "301 https://www.cambridge.org/core/product/identifier/S1351324920000492/type/journal_article",
+   "302 https://www.cambridge.org/core/journals/natural-language-engineering/article/natural-language-processing-for-similar-languages-varieties-and-dialects-a-survey/229652C86E329F83346BB6C66B9521A6"
+  ],
+  "content_type": "text/html",
+  "title": "Natural language processing for similar languages, varieties, and dialects: A survey | Natural Language Engineering | Cambridge Core"
+ },
+ {
+  "url": "https://doi.org/10.1145/243199.243258",
+  "cited_in": [
+   "REFERENCES.md"
+  ],
+  "status": 403,
+  "final_url": "https://portal.acm.org/citation.cfm?doid=243199.243258",
+  "redirects": [
+   "302 https://doi.org/10.1145/243199.243258",
+   "301 http://portal.acm.org/citation.cfm?doid=243199.243258"
+  ],
+  "content_type": "text/html",
+  "title": "ACM"
+ },
+ {
+  "url": "https://doi.org/10.18653/v1/2020.acl-main.560",
+  "cited_in": [
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://aclanthology.org/2020.acl-main.560/",
+  "redirects": [
+   "302 https://doi.org/10.18653/v1/2020.acl-main.560",
+   "301 https://www.aclweb.org/anthology/2020.acl-main.560",
+   "301 https://aclanthology.org/2020.acl-main.560"
+  ],
+  "content_type": "text/html",
+  "title": "The State and Fate of Linguistic Diversity and Inclusion in the NLP World - ACL Anthology"
+ },
+ {
+  "url": "https://doi.org/10.18653/v1/2020.acl-main.747",
+  "cited_in": [
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://aclanthology.org/2020.acl-main.747/",
+  "redirects": [
+   "302 https://doi.org/10.18653/v1/2020.acl-main.747",
+   "301 https://www.aclweb.org/anthology/2020.acl-main.747",
+   "301 https://aclanthology.org/2020.acl-main.747"
+  ],
+  "content_type": "text/html",
+  "title": "Unsupervised Cross-lingual Representation Learning at Scale - ACL Anthology"
+ },
+ {
+  "url": "https://doi.org/10.18653/v1/2020.emnlp-main.588",
+  "cited_in": [
+   "REFERENCES.md"
+  ],
+  "error": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"
+ },
+ {
+  "url": "https://doi.org/10.18653/v1/2020.findings-emnlp.445",
+  "cited_in": [
+   "REFERENCES.md"
+  ],
+  "error": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"
+ },
+ {
+  "url": "https://doi.org/10.18653/v1/2021.findings-acl.84",
+  "cited_in": [
+   "REFERENCES.md"
+  ],
+  "error": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"
+ },
+ {
+  "url": "https://doi.org/10.18653/v1/2023.acl-long.235",
+  "cited_in": [
+   "REFERENCES.md"
+  ],
+  "error": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"
+ },
+ {
+  "url": "https://doi.org/10.18653/v1/N19-1380",
+  "cited_in": [
+   "REFERENCES.md"
+  ],
+  "error": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"
+ },
+ {
+  "url": "https://doi.org/10.18653/v1/N19-1423",
+  "cited_in": [
+   "REFERENCES.md"
+  ],
+  "error": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"
+ },
+ {
+  "url": "https://doi.org/10.18653/v1/P19-1078",
+  "cited_in": [
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://aclanthology.org/P19-1078/",
+  "redirects": [
+   "302 https://doi.org/10.18653/v1/P19-1078",
+   "301 https://aclanthology.org/P19-1078"
+  ],
+  "content_type": "text/html",
+  "title": "Transferable Multi-Domain State Generator for Task-Oriented Dialogue Systems - ACL Anthology"
+ },
+ {
+  "url": "https://fonts.googleapis.com",
+  "cited_in": [
+   "index.html"
+  ],
+  "status": 404,
+  "final_url": "https://fonts.googleapis.com/",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "Error 404 (Not Found)!!1"
+ },
+ {
+  "url": "https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Source+Sans+3:wght@400;500;600;700&display=swap",
+  "cited_in": [
+   "index.html"
+  ],
+  "status": 200,
+  "final_url": "https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Source+Sans+3:wght@400;500;600;700&display=swap",
+  "redirects": [],
+  "content_type": "text/css",
+  "title": ""
+ },
+ {
+  "url": "https://fonts.gstatic.com",
+  "cited_in": [
+   "index.html"
+  ],
+  "status": 404,
+  "final_url": "https://fonts.gstatic.com/",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "Error 404 (Not Found)!!1"
+ },
+ {
+  "url": "https://geocoding-api.open-meteo.com/v1/search",
+  "cited_in": [
+   "weather.py"
+  ],
+  "status": 400,
+  "final_url": "https://geocoding-api.open-meteo.com/v1/search",
+  "redirects": [],
+  "content_type": "application/json",
+  "title": ""
+ },
+ {
+  "url": "https://github.com/Project-OSRM/osrm-backend/wiki/Demo-server",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://github.com/Project-OSRM/osrm-backend/wiki/Demo-server",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "Demo server · Project-OSRM/osrm-backend Wiki · GitHub"
+ },
+ {
+  "url": "https://github.com/alexa/massive",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md",
+   "index.html"
+  ],
+  "status": 200,
+  "final_url": "https://github.com/alexa/massive",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "GitHub - alexa/massive: Tools and Modeling Code for the MASSIVE dataset · GitHub"
+ },
+ {
+  "url": "https://github.com/alexa/massive/blob/main/NOTICE.md",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://github.com/alexa/massive/blob/main/NOTICE.md",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "massive/NOTICE.md at main · alexa/massive · GitHub"
+ },
+ {
+  "url": "https://github.com/huggingface/transformers",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://github.com/huggingface/transformers",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "GitHub - huggingface/transformers: 🤗 Transformers: the model-definition framework for state-of-the-art machine learning models in text, vision, audio, and multimodal models, for both inference and training. · GitHub"
+ },
+ {
+  "url": "https://github.com/openai/whisper",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://github.com/openai/whisper",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "GitHub - openai/whisper: Robust Speech Recognition via Large-Scale Weak Supervision · GitHub"
+ },
+ {
+  "url": "https://github.com/rany2/edge-tts",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://github.com/rany2/edge-tts",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "GitHub - rany2/edge-tts: Use Microsoft Edge's online text-to-speech service from Python WITHOUT needing Microsoft Edge · GitHub"
+ },
+ {
+  "url": "https://huggingface.co/google/muril-base-cased",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md",
+   "index.html"
+  ],
+  "status": 200,
+  "final_url": "https://huggingface.co/google/muril-base-cased",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "google/muril-base-cased · Hugging Face"
+ },
+ {
+  "url": "https://huggingface.co/google/muril-base-cased/tree/afd9f36c7923d54e97903922ff1b260d091d202f",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://huggingface.co/google/muril-base-cased/tree/afd9f36c7923d54e97903922ff1b260d091d202f",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "google/muril-base-cased at afd9f36"
+ },
+ {
+  "url": "https://huggingface.co/openai/whisper-small",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md",
+   "index.html"
+  ],
+  "status": 200,
+  "final_url": "https://huggingface.co/openai/whisper-small",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "openai/whisper-small · Hugging Face"
+ },
+ {
+  "url": "https://huggingface.co/openai/whisper-small/tree/973afd24965f72e36ca33b3055d56a652f456b4d",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://huggingface.co/openai/whisper-small/tree/973afd24965f72e36ca33b3055d56a652f456b4d",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "openai/whisper-small at 973afd2"
+ },
+ {
+  "url": "https://jmlr.org/papers/v12/pedregosa11a.html",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://jmlr.org/papers/v12/pedregosa11a.html",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "Scikit-learn: Machine Learning in Python"
+ },
+ {
+  "url": "https://open-meteo.com/",
+  "cited_in": [
+   "index.html"
+  ],
+  "status": 200,
+  "final_url": "https://open-meteo.com/",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "🌤️ Free Open-Source Weather API | Open-Meteo.com"
+ },
+ {
+  "url": "https://open-meteo.com/en/docs",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md",
+   "index.html"
+  ],
+  "status": 200,
+  "final_url": "https://open-meteo.com/en/docs",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "🌦️ Docs | Open-Meteo.com"
+ },
+ {
+  "url": "https://open-meteo.com/en/docs/geocoding-api",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://open-meteo.com/en/docs/geocoding-api",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "Geocoding API | Open-Meteo.com"
+ },
+ {
+  "url": "https://open-meteo.com/en/licence",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md",
+   "index.html"
+  ],
+  "status": 200,
+  "final_url": "https://open-meteo.com/en/licence",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "🧑‍⚖️ Licence | Open-Meteo.com"
+ },
+ {
+  "url": "https://open-meteo.com/en/terms",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://open-meteo.com/en/terms",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "🧑‍⚖️ Terms | Open-Meteo.com"
+ },
+ {
+  "url": "https://proceedings.mlr.press/v202/radford23a.html",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md",
+   "index.html"
+  ],
+  "status": 200,
+  "final_url": "https://proceedings.mlr.press/v202/radford23a.html",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "Robust Speech Recognition via Large-Scale Weak Supervision"
+ },
+ {
+  "url": "https://project-osrm.org/",
+  "cited_in": [
+   "README.md",
+   "index.html"
+  ],
+  "status": 200,
+  "final_url": "https://project-osrm.org/",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "Project OSRM"
+ },
+ {
+  "url": "https://pypi.org/project/edge-tts/7.3.1/",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://pypi.org/project/edge-tts/7.3.1/",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "edge-tts · PyPI"
+ },
+ {
+  "url": "https://pypi.org/project/scikit-learn/1.7.2/",
+  "cited_in": [
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://pypi.org/project/scikit-learn/1.7.2/",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "scikit-learn · PyPI"
+ },
+ {
+  "url": "https://pypi.org/project/torch/2.11.0/",
+  "cited_in": [
+   "README.md"
+  ],
+  "status": 200,
+  "final_url": "https://pypi.org/project/torch/2.11.0/",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "torch · PyPI"
+ },
+ {
+  "url": "https://pypi.org/project/transformers/5.22.1/",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://pypi.org/project/transformers/5.22.1/",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "transformers · PyPI"
+ },
+ {
+  "url": "https://scikit-learn.org/1.7/modules/generated/sklearn.svm.LinearSVC.html",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://scikit-learn.org/1.7/modules/generated/sklearn.svm.LinearSVC.html",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "LinearSVC — scikit-learn 1.7.2 documentation"
+ },
+ {
+  "url": "https://web.archive.org/web/20040807183324/http://computing.open.ac.uk/Sites/EACLSouthAsia/Papers/p6-Ramanathan.pdf",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://web.archive.org/web/20040807183324/http://computing.open.ac.uk/Sites/EACLSouthAsia/Papers/p6-Ramanathan.pdf",
+  "redirects": [],
+  "content_type": "application/pdf",
+  "title": ""
+ },
+ {
+  "url": "https://www.isca-archive.org/interspeech_2023/bhogale23_interspeech.html",
+  "cited_in": [
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://www.isca-archive.org/interspeech_2023/bhogale23_interspeech.html",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "ISCA Archive - Vistaar: Diverse Benchmarks and Training Sets for Indian Language ASR"
+ },
+ {
+  "url": "https://www.openstreetmap.org/copyright",
+  "cited_in": [
+   "README.md",
+   "REFERENCES.md",
+   "index.html"
+  ],
+  "status": 200,
+  "final_url": "https://www.openstreetmap.org/copyright",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "Copyright and License | OpenStreetMap"
+ },
+ {
+  "url": "https://xlinux.nist.gov/dads/HTML/Levenshtein.html",
+  "cited_in": [
+   "REFERENCES.md"
+  ],
+  "status": 200,
+  "final_url": "https://xlinux.nist.gov/dads/HTML/Levenshtein.html",
+  "redirects": [],
+  "content_type": "text/html",
+  "title": "Levenshtein distance"
+ }
+]

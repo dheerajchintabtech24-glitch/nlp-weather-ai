@@ -31,6 +31,7 @@ def main():
     ap.add_argument("--normalize", action="store_true", help="also evaluate with dialect ID + normaliser on turn 2")
     ap.add_argument("--no-backoff", action="store_true", help="disable lexicon/gazetteer slot backoff")
     ap.add_argument("--seed", type=int, default=13)
+    ap.add_argument("--tag", default="", help="suffix for the report files, so existing reports are not overwritten")
     args = ap.parse_args()
 
     path = FOLLOWUP_DIR / f"followup_{args.n_turn1}_{args.seed}.jsonl"
@@ -65,7 +66,7 @@ def main():
     table = "\n".join(lines)
     print(table)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    tag = "" if backoff else "_nobackoff"
+    tag = ("" if backoff else "_nobackoff") + (f"_{args.tag}" if args.tag else "")
     (REPORTS_DIR / f"context_eval{tag}.md").write_text(table + "\n", encoding="utf-8")
     with open(REPORTS_DIR / f"context_eval{tag}.json", "w", encoding="utf-8") as f:
         json.dump(results, f, ensure_ascii=False, indent=2)

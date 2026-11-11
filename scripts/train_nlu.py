@@ -12,12 +12,27 @@ Examples
 """
 
 import argparse
+import sys
+from pathlib import Path
 
 import _bootstrap  # noqa: F401
+import torch
+import transformers
 
-from weather_nlp.config import LANGUAGES, MODELS_DIR
+from weather_nlp.config import DIALECT_DIR, LANGUAGES, MODELS_DIR, ROOT
 from weather_nlp.nlu.data import load_rows
 from weather_nlp.nlu.train import train
+
+
+def hub_revision(encoder: str):
+    """Commit of a Hub encoder as resolved from the local cache (None for a local folder)."""
+    try:
+        from huggingface_hub import try_to_load_from_cache
+
+        path = try_to_load_from_cache(encoder, "config.json")
+        return Path(path).parent.name if isinstance(path, str) else None
+    except Exception:
+        return None
 
 
 def main():
@@ -37,11 +52,20 @@ def main():
     ap.add_argument("--freeze-embeddings", action="store_true", help="freeze word embeddings (much faster on CPU)")
     ap.add_argument("--seed", type=int, default=13)
     ap.add_argument("--threads", type=int)
+    ap.add_argument("--dialect-dir", type=Path, help="read synthetic dialect files from here instead of data/processed/dialect")
+    ap.add_argument("--checkpoint-dir", type=Path, help="also save the model after every epoch under this folder (epoch_N)")
     args = ap.parse_args()
 
     use_dialects = not args.no_dialects
-    train_rows = load_rows(args.langs, "train", use_dialects, args.scenarios, args.max_per_file, args.seed)
-    dev_rows = load_rows(args.langs, "dev", use_dialects, args.scenarios, args.max_dev_per_file, args.seed)
+    train_rows = load_rows(args.langs, "train", use_dialects, args.scenarios, args.max_per_file, args.seed, dialect_dir=args.dialect_dir)
+    dev_rows = load_rows(args.langs, "dev", use_dialects, args.scenarios, args.max_dev_per_file, args.seed, dialect_dir=args.dialect_dir)
+    dialect_dir = Path(args.dialect_dir or DIALECT_DIR).resolve()
+    data_note = {
+        "command": "python scripts/train_nlu.py " + " ".join(sys.argv[1:]),
+        "dialect_dir": str(dialect_dir.relative_to(ROOT)) if dialect_dir.is_relative_to(ROOT) else str(dialect_dir),
+        "encoder_revision": hub_revision(args.encoder),
+        "versions": {"torch": torch.__version__, "transformers": transformers.__version__},
+    }
     train(
         train_rows,
         dev_rows,
@@ -55,6 +79,8 @@ def main():
         freeze_embeddings=args.freeze_embeddings,
         seed=args.seed,
         threads=args.threads,
+        meta_extra=data_note,
+        checkpoint_dir=args.checkpoint_dir,
     )
 
 

@@ -96,7 +96,10 @@ def tamil_stem(token: str, min_stem: int = 2) -> str:
 
 
 def hindi_stem(token: str, min_stem: int = 2) -> str:
-    """Longest-match light stemmer after Ananthakrishnan & Rao (2003)."""
+    """Longest-match light stemmer after Ramanathan & Rao (2003), "A Lightweight Stemmer for Hindi", EACL 2003
+    Workshop on Computational Linguistics for South Asian Languages. Archived copy:
+    https://web.archive.org/web/20040807183324/http://computing.open.ac.uk/Sites/EACLSouthAsia/Papers/p6-Ramanathan.pdf
+    """
     token = normalize_text(token)
     for suffix in _HINDI_SUFFIXES:
         if token.endswith(suffix) and len(token) - len(suffix) >= min_stem:

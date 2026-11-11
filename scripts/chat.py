@@ -1,6 +1,7 @@
 """Interactive multilingual weather assistant.
 
-  python scripts/chat.py --nlu muril_dialect            # recommended (no dialect normaliser)
+  python scripts/chat.py                                # retrained MuRIL (muril_dialect_retrained)
+  python scripts/chat.py --nlu muril_dialect            # original weights, if restored (no dialect normaliser)
   python scripts/chat.py --nlu muril_std --normalize    # ablation: normalise-then-understand
   python scripts/chat.py --nlu rules --offline --demo   # no model / no internet
 
@@ -51,7 +52,7 @@ def show(res, debug):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--nlu", default="muril_dialect", help="model name under models/nlu, or 'rules'")
+    ap.add_argument("--nlu", default="muril_dialect_retrained", help="model name under models/nlu, or 'rules'")
     ap.add_argument(
         "--normalize",
         action="store_true",
@@ -106,7 +107,7 @@ def main():
 
                 text = transcribe(arg.strip())
                 print(f"(heard) {text}")
-                show(bot.handle(text, reply_lang=reply_lang), debug)
+                show(bot.handle(text, reply_lang=reply_lang, speech=True), debug)
             continue
         show(bot.handle(text, reply_lang=reply_lang), debug)
 

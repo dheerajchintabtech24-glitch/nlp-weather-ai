@@ -1,0 +1,48 @@
+﻿== cases
+OK  भेंगलुरू -> ['Bengaluru'] (want ['Bengaluru'])
+OK  भंगलुरू -> ['Bengaluru'] (want ['Bengaluru'])
+OK  मुमबाई -> ['Mumbai'] (want ['Mumbai'])
+OK  जैपूर -> ['Jaipur'] (want ['Jaipur'])
+OK  இந்து பெங்கலோருவில் -> ['Bengaluru'] (want ['Bengaluru'])
+OK  மதுரியில் -> ['Madurai'] (want ['Madurai'])
+OK  ஹைதராபாத்தில் -> ['Hyderabad'] (want ['Hyderabad'])
+OK  Bangaluru -> ['Bengaluru'] (want ['Bengaluru'])
+OK  Chenai -> ['Chennai'] (want ['Chennai'])
+OK  Mumbay -> ['Mumbai'] (want ['Mumbai'])
+OK  Dilhi -> ['Delhi'] (want ['Delhi'])
+OK  Madhurai -> ['Madurai'] (want ['Madurai'])
+OK  Kolkatta -> ['Kolkata'] (want ['Kolkata'])
+OK  मदुरा -> ['Madurai'] (want ['Madurai'])
+OK  மதுரி -> ['Madurai', 'Mathura'] (want ['Madurai', 'Mathura'])
+OK  Madura -> ['Madurai'] (want ['Madurai'])
+OK  மதுரிக்கு -> ['Madurai', 'Mathura'] (want ['Madurai', 'Mathura'])
+OK  இந்து -> [] (want [])
+OK  गोंडोर -> [] (want [])
+OK  Gondor -> [] (want [])
+OK  Qwertyuiopville -> [] (want [])
+OK  Paris -> [] (want [])
+OK  London -> [] (want [])
+OK  रामपुर -> [] (want [])
+OK  சிதம்பரத்தில் -> [] (want [])
+OK  தஞ்சாவூரில் -> [] (want [])
+OK  झुमरीतलैया -> [] (want [])
+OK  Accra -> [] (want [])
+28/28 cases as expected
+
+== 1900 place_name spans in typed en/hi/ta text; 1320 not in the gazetteer
+mapped to one gazetteer city: 18; would ask (2+ cities): 0
+  one    4  ஹைதராபாத்துல -> Hyderabad
+  one    2  pondichery -> Puducherry
+  one    2  इलाहबाद -> Prayagraj
+  one    1  பெங்களுரு -> Bengaluru
+  one    1  சூரத்தில் -> Surat
+  one    1  ஆந்திர பிரதேஷ் -> Andhra Pradesh
+  one    1  ஜெய்பூர் -> Jaipur
+  one    1  ஹைதராபாத்தில் -> Hyderabad
+  one    1  எனது இருப்பிடத்திற்கும் திருச்சிக்கும் இடையில் எத்தனை மணிநேர தூரம் உள்ளது -> Tiruchirappalli
+  one    1  கோயம்பத்தூரில் -> Coimbatore
+  one    1  என்னோட இருப்பிடத்திற்கும் திருச்சிக்கும் இடைல எத்தனை மணிநேர தூரம் கீது -> Tiruchirappalli
+  one    1  என்னோட இருப்பிடத்திற்கும் திருச்சிக்கும் இடைல எத்தனை மணிநேர தூரம் இருக்குதுங்க -> Tiruchirappalli
+  one    1  புனேவ்ல -> Pune
+
+(reference) non-place words that would match without the NLU place gate: 139 of 122312

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=stop1" />
+  <link rel="stylesheet" href="/styles.css?v=muril1" />
 </head>
 <body>
   <div id="boot">
@@ -47,6 +47,7 @@
             <div><dt>Intent</dt><dd id="fact-intent">—</dd></div>
             <div><dt>Mode</dt><dd id="mode-pill">idle</dd></div>
           </dl>
+          <div class="dscores" id="dscores" aria-label="Dialect classifier scores"></div>
         </article>
 
         <article class="panel">
@@ -74,6 +75,13 @@
               </div>
             </div>
           </div>
+          <!-- Required by the Open-Meteo licence (CC BY 4.0) and OpenStreetMap (ODbL, via OSRM routes). -->
+          <p class="muted" style="font-size: 0.72rem; margin: 0.6rem 0 0">
+            Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>
+            (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) ·
+            travel routes by <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a>, map data ©
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors
+          </p>
         </article>
 
         <article class="panel">
@@ -86,7 +94,7 @@
     <footer class="dock">
       <div class="chips" id="chips"></div>
       <form id="composer" autocomplete="off">
-        <button type="button" id="mic" title="Hold to talk" aria-label="Hold to talk">
+        <button type="button" id="mic" title="Tap or hold to talk" aria-label="Tap or hold to talk">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg>
         </button>
         <div class="chatbox">
@@ -108,7 +116,7 @@
           <option value="ta">Mic: Tamil</option>
         </select>
         <label class="tts"><input type="checkbox" id="tts" checked /> Speak reply</label>
-        <span class="mic-hint muted" id="mic-hint">Hold mic to talk · release to send. If Hindi or Tamil is heard as English, set Mic to that language.</span>
+        <span class="mic-hint muted" id="mic-hint">Tap mic, speak, tap again to send (or hold and release). If Hindi or Tamil is heard as English, set Mic to that language.</span>
       </div>
     </footer>
 
@@ -121,7 +129,7 @@
         </span>
       </div>
       <p class="listen-title">Listening</p>
-      <p class="muted">Release to send</p>
+      <p class="muted">Tap the mic again (or release) to send</p>
     </div>
 
     <button type="button" id="info-btn" class="info-btn" aria-label="NLP pipeline" title="NLP pipeline">i</button>
@@ -143,12 +151,26 @@
           <li><b>Dialogue state</b> — blackboard carry-over: elliptical follow-ups inherit intent/slots across language switches. Joint goal accuracy collapses without this.</li>
           <li><b>Tool + grounded NLG</b> — Open-Meteo payload only; templates lexicalise WMO codes and dates per reply language.</li>
           <li><b>Travel time</b> — “how long to get there” keeps the place from the previous turn in any language. Road distance (driving route, or haversine × 1.35) is stretched by rain, storms, fog, snow or wind. Say “I'm in Delhi” to set the start, or allow location.</li>
+          <li><b>Dialect-controlled generation</b> — the grounded reply is rewritten into the dialect you spoke (Bhojpuri, Haryanvi, Bambaiya · Chennai, Kongu, Madurai, Nellai) by lexicon transfer: longest phrase first, then word by word, numbers untouched. Each Hindi or Tamil reply can be regenerated in any other dialect of that language; the substitutions are listed under the reply.</li>
           <li><b>Spoken form + TTS</b> — numbers/symbols → words in the <em>question</em> language; optional lexicon dialect wording (voice stays en/hi/ta neural TTS).</li>
         </ol>
         <p class="info-note muted" id="info-note">Dialect train/test rewrites are synthetic unless you add native-speaker rows under data/dialect/collected/.</p>
+        <p class="info-note muted">Sources:
+          <a href="https://aclanthology.org/2023.acl-long.235/" target="_blank" rel="noopener">MASSIVE</a>
+          (<a href="https://github.com/alexa/massive" target="_blank" rel="noopener">data</a>, CC BY 4.0) ·
+          <a href="https://arxiv.org/abs/2103.10730" target="_blank" rel="noopener">MuRIL</a>
+          (<a href="https://huggingface.co/google/muril-base-cased" target="_blank" rel="noopener">model</a>) ·
+          <a href="https://proceedings.mlr.press/v202/radford23a.html" target="_blank" rel="noopener">Whisper</a>
+          (<a href="https://huggingface.co/openai/whisper-small" target="_blank" rel="noopener">model</a>) ·
+          <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener">Open-Meteo</a>
+          (<a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener">CC BY 4.0</a>) ·
+          <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a> /
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL) ·
+          <a href="https://aclanthology.org/W18-3901/" target="_blank" rel="noopener">VarDial 2018</a> (character n-gram dialect ID).
+          Every reference is checked in REFERENCE_AUDIT.md.</p>
       </div>
     </div>
   </div>
-  <script src="/app.js?v=stop1"></script>
+  <script src="/app.js?v=mic5"></script>
 </body>
 </html>

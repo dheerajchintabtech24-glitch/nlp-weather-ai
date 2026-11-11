@@ -1,11 +1,18 @@
-torch>=2.1
-transformers>=4.40
-scikit-learn>=1.3
-numpy
-requests
-joblib
-pytest
+# Pinned to the environment the deployed models were built and verified in (Python 3.13.7, Windows 11,
+# CPU only; see models/nlu/muril_dialect_retrained/provenance.json). The MuRIL model folders were saved by
+# transformers 5.x and the dialect SVM is a scikit-learn 1.7.2 pickle, so keep these versions together.
+torch==2.11.0
+transformers==5.22.1
+tokenizers==0.23.3
+safetensors==0.8.0
+huggingface_hub==2.4.0
+scikit-learn==1.7.2
+scipy==1.16.2
+numpy==2.3.4
+joblib==1.5.2
+requests==2.34.2
+pytest==9.0.2
 # optional
-sacrebleu      # chrF for the normaliser comparison
-soundfile      # Whisper speech input (/audio in chat)
-edge-tts       # neural reply speech in the question language
+soundfile==0.13.1  # Whisper speech input (/audio in chat)
+edge-tts==7.3.1    # neural reply speech in the question language
+sacrebleu          # chrF for the normaliser comparison (not installed in the tested environment)

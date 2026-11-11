@@ -87,6 +87,8 @@ def train(
     seed: int = 13,
     threads: int = None,
     log_every: int = 50,
+    meta_extra: dict = None,
+    checkpoint_dir: Path = None,
 ):
     torch.manual_seed(seed)
     rng = random.Random(seed)
@@ -124,6 +126,7 @@ def train(
         "hyperparams": dict(
             epochs=epochs, batch_size=batch_size, lr=lr, head_lr=head_lr, dialect_weight=dialect_weight, freeze_embeddings=freeze_embeddings
         ),
+        **(meta_extra or {}),
     }
     log = {"meta": meta, "epochs": []}
     best, step, t0 = -1.0, 0, time.time()
@@ -156,14 +159,19 @@ def train(
 
         report, _ = evaluate_rows(model, tokenizer, dev_rows, intents, slots, dialects, max_length=max_length, device=device)
         score = (report["all"]["intent_acc"] + report["all"]["slot_f1"]) / 2
-        log["epochs"].append({"epoch": ep, "dev": report})
+        log["epochs"].append({"epoch": ep, "dev": report, "elapsed_s": round(time.time() - t0, 1)})
         print(f"[dev] ep {ep}: intent {report['all']['intent_acc']:.4f} slotF1 {report['all']['slot_f1']:.4f} EM {report['all']['exact_match']:.4f}")
         if score > best:
             best = score
             meta["best_epoch"], meta["best_dev"] = ep, report["all"]
             save_model(model, tokenizer, out_dir, meta)
             print(f"[save] best model -> {out_dir}")
-
-    with open(Path(out_dir) / "train_log.json", "w", encoding="utf-8") as f:
-        json.dump(log, f, ensure_ascii=False, indent=2)
+        if checkpoint_dir:
+            ckpt = Path(checkpoint_dir) / f"epoch_{ep}"
+            save_model(model, tokenizer, ckpt, {**meta, "epoch": ep, "epoch_dev": report["all"]})
+            print(f"[checkpoint] epoch {ep} -> {ckpt}")
+        # Written every epoch, so an interrupted run still leaves its progress on disk.
+        Path(out_dir).mkdir(parents=True, exist_ok=True)
+        with open(Path(out_dir) / "train_log.json", "w", encoding="utf-8") as f:
+            json.dump(log, f, ensure_ascii=False, indent=2)
     return log

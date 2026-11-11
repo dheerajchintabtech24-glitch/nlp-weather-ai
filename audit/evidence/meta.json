@@ -1,0 +1,254 @@
+{
+ "R1": {
+  "source": "https://aclanthology.org/2020.acl-main.560.bib",
+  "title": "The State and Fate of Linguistic Diversity and Inclusion in the {NLP} World",
+  "author": null,
+  "venue": "Proceedings of the 58th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics",
+  "year": "2020",
+  "pages": "6282--6293",
+  "doi": "10.18653/v1/2020.acl-main.560",
+  "url": "https://aclanthology.org/2020.acl-main.560/"
+ },
+ "R2": {
+  "source": "https://aclanthology.org/2020.findings-emnlp.445.bib",
+  "title": "{I}ndic{NLPS}uite: Monolingual Corpora, Evaluation Benchmarks and Pre-trained Multilingual Language Models for {I}ndian Languages",
+  "author": null,
+  "venue": "Findings of the {A}ssociation for {C}omputational {L}inguistics: {EMNLP} 2020",
+  "year": "2020",
+  "pages": "4948--4961",
+  "doi": "10.18653/v1/2020.findings-emnlp.445",
+  "url": "https://aclanthology.org/2020.findings-emnlp.445/"
+ },
+ "R3": {
+  "source": "https://aclanthology.org/2023.acl-long.235.bib",
+  "title": "{MASSIVE}: A 1{M}-Example Multilingual Natural Language Understanding Dataset with 51 Typologically-Diverse Languages",
+  "author": null,
+  "venue": "Proceedings of the 61st Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)",
+  "year": "2023",
+  "pages": "4277--4302",
+  "doi": "10.18653/v1/2023.acl-long.235",
+  "url": "https://aclanthology.org/2023.acl-long.235/"
+ },
+ "R6": {
+  "source": "https://aclanthology.org/N19-1423.bib",
+  "title": "{BERT}: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+  "author": null,
+  "venue": "Proceedings of the 2019 Conference of the {N}orth {A}merican Chapter of the {A}ssociation for {C}omputational {L}inguistics: Human Language Technologies, Volume 1 (Long and Short Papers)",
+  "year": "2019",
+  "pages": "4171--4186",
+  "doi": "10.18653/v1/N19-1423",
+  "url": "https://aclanthology.org/N19-1423/"
+ },
+ "R8": {
+  "source": "https://aclanthology.org/N19-1380.bib",
+  "title": "Cross-lingual Transfer Learning for Multilingual Task Oriented Dialog",
+  "author": null,
+  "venue": "Proceedings of the 2019 Conference of the {N}orth {A}merican Chapter of the {A}ssociation for {C}omputational {L}inguistics: Human Language Technologies, Volume 1 (Long and Short Papers)",
+  "year": "2019",
+  "pages": "3795--3805",
+  "doi": "10.18653/v1/N19-1380",
+  "url": "https://aclanthology.org/N19-1380/"
+ },
+ "R9": {
+  "source": "https://aclanthology.org/2020.acl-main.747.bib",
+  "title": "Unsupervised Cross-lingual Representation Learning at Scale",
+  "author": null,
+  "venue": "Proceedings of the 58th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics",
+  "year": "2020",
+  "pages": "8440--8451",
+  "doi": "10.18653/v1/2020.acl-main.747",
+  "url": "https://aclanthology.org/2020.acl-main.747/"
+ },
+ "R11": {
+  "source": "https://aclanthology.org/P19-1078.bib",
+  "title": "Transferable Multi-Domain State Generator for Task-Oriented Dialogue Systems",
+  "author": null,
+  "venue": "Proceedings of the 57th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics",
+  "year": "2019",
+  "pages": "808--819",
+  "doi": "10.18653/v1/P19-1078",
+  "url": "https://aclanthology.org/P19-1078/"
+ },
+ "R14": {
+  "source": "https://aclanthology.org/2021.findings-acl.84.bib",
+  "title": "A Survey of Data Augmentation Approaches for {NLP}",
+  "author": null,
+  "venue": "Findings of the {A}ssociation for {C}omputational {L}inguistics: {ACL}-{IJCNLP} 2021",
+  "year": "2021",
+  "pages": "968--988",
+  "doi": "10.18653/v1/2021.findings-acl.84",
+  "url": "https://aclanthology.org/2021.findings-acl.84/"
+ },
+ "R7": {
+  "source": "https://arxiv.org/abs/1902.10909",
+  "title": "BERT for Joint Intent Classification and Slot Filling",
+  "author": "Qian Chen; Zhu Zhuo; Wen Wang",
+  "published": "2019-02-28",
+  "abstract": "Intent classification and slot filling are two essential tasks for natural language understanding. They often suffer from small-scale human-labeled training data, resulting in poor generalization capability, especially for rare words. Recently a new language representation model, BERT (Bidirectional Encoder Representations from Transformers), facilitates pre-training deep bidirectional representations on large-scale unlabeled corpora, and has created state-of-the-art models for a wide variety of natural language processing tasks after simple fine-tuning. However, there has not been much effort on exploring BERT for natural language understanding. In this work, we propose a joint intent classification and slot filling model based on BERT. Experimental results demonstrate that our proposed model achieves significant improvement on intent classification accuracy, slot filling F1, and sentence-level semantic frame accuracy on several public benchmark datasets, compared to the attention-based recurrent neural network models and slot-gated models."
+ },
+ "R12b": {
+  "source": "https://arxiv.org/abs/2305.15386",
+  "title": "Vistaar: Diverse Benchmarks and Training Sets for Indian Language ASR",
+  "author": "Kaushal Santosh Bhogale; Sai Sundaresan; Abhigyan Raman; Tahir Javed; Mitesh M. Khapra; Pratyush Kumar",
+  "published": "2023-05-24",
+  "abstract": "Improving ASR systems is necessary to make new LLM-based use-cases accessible to people across the globe. In this paper, we focus on Indian languages, and make the case that diverse benchmarks are required to evaluate and improve ASR systems for Indian languages. To address this, we collate Vistaar as a set of 59 benchmarks across various language and domain combinations, on which we evaluate 3 publicly available ASR systems and 2 commercial systems. We also train IndicWhisper models by fine-tuning the Whisper models on publicly available training datasets across 12 Indian languages totalling to 10.7K hours. We show that IndicWhisper significantly improves on considered ASR systems on the Vistaar benchmark. Indeed, IndicWhisper has the lowest WER in 39 out of the 59 benchmarks, with an average reduction of 4.1 WER. We open-source all datasets, code and models."
+ },
+ "R4": {
+  "source": "https://arxiv.org/abs/2103.10730",
+  "title": "MuRIL: Multilingual Representations for Indian Languages",
+  "author": "Simran Khanuja; Diksha Bansal; Sarvesh Mehtani; Savya Khosla; Atreyee Dey; Balaji Gopalan; Dilip Kumar Margam; Pooja Aggarwal; Rajiv Teja Nagipogu; Shachi Dave; Shruti Gupta; Subhash Chandra Bose Gali; Vish Subramanian; Partha Talukdar",
+  "published": "2021-03-19",
+  "abstract": "India is a multilingual society with 1369 rationalized languages and dialects being spoken across the country (INDIA, 2011). Of these, the 22 scheduled languages have a staggering total of 1.17 billion speakers and 121 languages have more than 10,000 speakers (INDIA, 2011). India also has the second largest (and an ever growing) digital footprint (Statista, 2020). Despite this, today's state-of-the-art multilingual systems perform suboptimally on Indian (IN) languages. This can be explained by the fact that multilingual language models (LMs) are often trained on 100+ languages together, leading to a small representation of IN languages in their vocabulary and training data. Multilingual LMs are substantially less effective in resource-lean scenarios (Wu and Dredze, 2020; Lauscher et al., 2020), as limited data doesn't help capture the various nuances of a language. One also commonly observes IN language text transliterated to Latin or code-mixed with English, especially in informal settings (for example, on social media platforms) (Rijhwani et al., 2017). This phenomenon is not adequately handled by current state-of-the-art multilingual LMs. To address the aforementioned gaps, we propose MuRIL, a multilingual LM specifically built for IN languages. MuRIL is trained on significantly large amounts of IN text corpora only. We explicitly augment monolingual text corpora with both translated and transliterated document pairs, that serve as supervised cross-lingual signals in training. MuRIL significantly outperforms multilingual BERT (mBERT) on all tasks in the challenging cross-lingual XTREME benchmark (Hu et al., 2020). We also present results on transliterated (native to Latin script) test sets of the chosen datasets and demonstrate the efficacy of MuRIL in handling transliterated data."
+ },
+ "R5b": {
+  "source": "https://arxiv.org/abs/2212.04356",
+  "title": "Robust Speech Recognition via Large-Scale Weak Supervision",
+  "author": "Alec Radford; Jong Wook Kim; Tao Xu; Greg Brockman; Christine McLeavey; Ilya Sutskever",
+  "published": "2022-12-06",
+  "abstract": "We study the capabilities of speech processing systems trained simply to predict large amounts of transcripts of audio on the internet. When scaled to 680,000 hours of multilingual and multitask supervision, the resulting models generalize well to standard benchmarks and are often competitive with prior fully supervised results but in a zero-shot transfer setting without the need for any fine-tuning. When compared to humans, the models approach their accuracy and robustness. We are releasing models and inference code to serve as a foundation for further work on robust speech processing."
+ },
+ "R10": {
+  "source": "https://api.crossref.org/works/10.1017/S1351324920000492",
+  "doi": "10.1017/S1351324920000492",
+  "title": "Natural language processing for similar languages, varieties, and dialects: A survey",
+  "author": "Marcos Zampieri; Preslav Nakov; Yves Scherrer",
+  "venue": "Natural Language Engineering",
+  "volume": "26",
+  "issue": "6",
+  "pages": "595-612",
+  "year": 2020,
+  "publisher": "Cambridge University Press (CUP)",
+  "resource": "https://www.cambridge.org/core/product/identifier/S1351324920000492/type/journal_article"
+ },
+ "R13": {
+  "source": "https://api.crossref.org/works/10.1016/j.procs.2018.03.005",
+  "doi": "10.1016/j.procs.2018.03.005",
+  "title": "Automatic Speech Recognition Errors Detection and Correction: A Review",
+  "author": "Rahhal Errattahi; Asmaa El Hannani; Hassan Ouahmane",
+  "venue": "Procedia Computer Science",
+  "volume": "128",
+  "issue": null,
+  "pages": "32-37",
+  "year": 2018,
+  "publisher": "Elsevier BV",
+  "resource": "https://linkinghub.elsevier.com/retrieve/pii/S1877050918302187"
+ },
+ "R18": {
+  "source": "https://api.crossref.org/works/10.1145/243199.243258",
+  "doi": "10.1145/243199.243258",
+  "title": "Phonetic string matching",
+  "author": "Justin Zobel; Philip Dart",
+  "venue": "Proceedings of the 19th annual international ACM SIGIR conference on Research and development in information retrieval  - SIGIR '96",
+  "volume": null,
+  "issue": null,
+  "pages": "166-172",
+  "year": 1996,
+  "publisher": "ACM Press",
+  "resource": "http://portal.acm.org/citation.cfm?doid=243199.243258"
+ },
+ "R5": {
+  "source": "https://proceedings.mlr.press/v202/radford23a.html",
+  "bibtex": "@InProceedings{pmlr-v202-radford23a, title = {Robust Speech Recognition via Large-Scale Weak Supervision}, author = {Radford, Alec and Kim, Jong Wook and Xu, Tao and Brockman, Greg and Mcleavey, Christine and Sutskever, Ilya}, booktitle = {Proceedings of the 40th International Conference on Machine Learning}, pages = {28492--28518}, year = {2023}, editor = {Krause, Andreas and Brunskill, Emma and Cho, Kyunghyun and Engelhardt, Barbara and Sabato, Sivan and Scarlett, Jonathan}, volume = {202}, series = {Proceedings of Machine Learning Research}, month = {23--29 Jul}, publisher = {PMLR}, pdf = {https://proceedings.mlr.press/v202/radford23a/radford23a.pdf}, url = {https://proceedings.mlr.press/v202/radford23a.html}, abstract = {We study the capabilities of speech processing systems trained simply to predict large amounts of transcripts of audio on the internet. When scaled to 680,000 hours "
+ },
+ "R12": {
+  "source": "https://www.isca-archive.org/interspeech_2023/bhogale23_interspeech.html",
+  "text": " ISCA Archive - Vistaar: Diverse Benchmarks and Training Sets for Indian Language ASR ISCA Archive Interspeech 2023 ISCA Archive Interspeech 2023 Vistaar: Diverse Benchmarks and Training Sets for Indian Language ASR Kaushal Bhogale, Sai Sundaresan, Abhigyan Raman, Tahir Javed, Mitesh M. Khapra, Pratyush Kumar Improving ASR systems is necessary to make new LLM-based use-cases accessible to people across the globe. In this paper, we focus on Indian languages, and make the case that diverse benchmarks are required to evaluate and improve ASR systems for Indian languages. To address this, we collate Vistaar as a set of 59 benchmarks across various language and domain combinations, on which we evaluate 3 publicly available ASR systems and 2 commercial systems. We also train IndicWhisper models by fine-tuning the Whisper models on publicly available training datasets across 12 Indian languages totalling to 10.7K hours. We show that IndicWhisper significantly improves on considered ASR systems on the Vistaar benchmark. Indeed, IndicWhisper has the lowest WER in 39 out of the 59 benchmarks, with an average reduction of 4.1 WER. We open-source all datasets, code and models - https://github.com/AI4Bharat/vistaar @inproceedings{bhogale23_interspeech, title = {{Vistaar: Diverse Benchmarks and Training Sets for Indian Language ASR}}, author = {Kaushal Bhogale and Sai Sundaresan and Abhigyan Raman and Tahir Javed and Mitesh M. Khapra and Pratyush Kumar}, year = {2023}, booktitle = {{Inters"
+ },
+ "R16": {
+  "source": "https://jmlr.org/papers/v12/pedregosa11a.html",
+  "text": " window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'UA-131826476-1'); Scikit-learn: Machine Learning in Python . {font-family:verdana,helvetica,sans-serif} a {text-decoration:none;color:#3030a0} #fixed { position: absolute; top: 0; left: 0; width: 8em; height: 100%; } body > #fixed { position: fixed; } #content { margin-top: 1em; margin-left: 10em; margin-right: 0.5em; } img.jmlr { width: 7em; } img.rss { width: 2em; } ul li { margin-bottom: 0.5em; } MathJax.Hub.Config({tex2jax: {inlineMath: [['$','$']]}}); Home Page Papers Submissions News Scope --> Editorial Board Special Issues Open Source Software Proceedings (PMLR) Data (DMLR) Transactions (TMLR) Search Statistics Login Frequently Asked Questions Contact Us Scikit-learn: Machine Learning in Python Fabian Pedregosa, GaÃ«l Varoquaux, Alexandre Gramfort, Vincen"
+ },
+ "pypi": {
+  "torch": {
+   "version": "2.11.0",
+   "status": 200,
+   "licence": "BSD-3-Clause",
+   "home": "https://pytorch.org",
+   "released": "2026-03-23"
+  },
+  "transformers": {
+   "version": "5.22.1",
+   "status": 200,
+   "licence": "Apache 2.0 License",
+   "home": "https://github.com/huggingface/transformers",
+   "released": "2026-10-30"
+  },
+  "tokenizers": {
+   "version": "0.23.3",
+   "status": 200,
+   "licence": "",
+   "home": "https://github.com/huggingface/tokenizers",
+   "released": "2026-10-09"
+  },
+  "safetensors": {
+   "version": "0.8.0",
+   "status": 200,
+   "licence": "",
+   "home": "https://github.com/huggingface/safetensors",
+   "released": "2026-06-09"
+  },
+  "huggingface_hub": {
+   "version": "2.4.0",
+   "status": 200,
+   "licence": "Apache-2.0",
+   "home": "https://github.com/huggingface/huggingface_hub",
+   "released": "2026-10-29"
+  },
+  "scikit-learn": {
+   "version": "1.7.2",
+   "status": 200,
+   "licence": "BSD-3-Clause",
+   "home": null,
+   "released": "2025-09-09"
+  },
+  "scipy": {
+   "version": "1.16.2",
+   "status": 200,
+   "licence": "Copyright (c) 2001-2002 Enthought, Inc. 2003, SciPy Develope",
+   "home": null,
+   "released": "2025-09-11"
+  },
+  "numpy": {
+   "version": "2.3.4",
+   "status": 200,
+   "licence": "Copyright (c) 2005-2025, NumPy Developers.\n         All righ",
+   "home": null,
+   "released": "2025-10-15"
+  },
+  "joblib": {
+   "version": "1.5.2",
+   "status": 200,
+   "licence": "BSD 3-Clause",
+   "home": "https://joblib.readthedocs.io",
+   "released": "2025-08-27"
+  },
+  "requests": {
+   "version": "2.34.2",
+   "status": 200,
+   "licence": "Apache-2.0",
+   "home": null,
+   "released": "2026-05-14"
+  },
+  "pytest": {
+   "version": "9.0.2",
+   "status": 200,
+   "licence": "MIT",
+   "home": "https://docs.pytest.org/en/latest/",
+   "released": "2025-12-06"
+  },
+  "soundfile": {
+   "version": "0.13.1",
+   "status": 200,
+   "licence": "BSD 3-Clause License",
+   "home": "https://github.com/bastibe/python-soundfile",
+   "released": "2025-01-25"
+  },
+  "edge-tts": {
+   "version": "7.3.1",
+   "status": 200,
+   "licence": "",
+   "home": "https://github.com/rany2/edge-tts",
+   "released": "2026-10-13"
+  }
+ }
+}

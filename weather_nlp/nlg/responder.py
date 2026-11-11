@@ -85,6 +85,7 @@ T = {
         "range_line": "{wd}: {cond}, {tmin}–{tmax}°C, rain {pop}%",
         "out_of_range": "I can only forecast up to 16 days ahead.",
         "place_not_found": "Sorry, I couldn't find the place '{name}'.",
+        "clarify_place": "I heard '{name}'. Did you mean {options}? Pick one or say the city again.",
         "api": "Sorry, I couldn't reach the weather service.",
         "unsupported": "Sorry, right now I can only help with weather questions.",
         "need_place": "Tell me which city you are going to, or ask about its weather first. You can also say where you are starting, for example “I'm in Delhi”.",
@@ -110,6 +111,7 @@ T = {
         "range_line": "{wd}: {cond}, {tmin}–{tmax}°C, बारिश {pop}%",
         "out_of_range": "मैं केवल अगले 16 दिनों तक का पूर्वानुमान दे सकता हूँ।",
         "place_not_found": "माफ़ कीजिए, मुझे '{name}' नाम की जगह नहीं मिली।",
+        "clarify_place": "मैंने '{name}' सुना। क्या आपका मतलब {options} है? एक चुनें या शहर का नाम फिर से बोलें।",
         "api": "माफ़ कीजिए, मौसम सेवा से संपर्क नहीं हो पाया।",
         "unsupported": "माफ़ कीजिए, अभी मैं केवल मौसम से जुड़े सवालों में मदद कर सकता हूँ।",
         "need_place": "किस शहर तक का समय बताऊँ? पहले उस शहर का मौसम पूछें, या दोनों शहर बताएं। शुरुआत के लिए “मैं दिल्ली में हूँ” कह सकते हैं।",
@@ -135,6 +137,7 @@ T = {
         "range_line": "{wd}: {cond}, {tmin}–{tmax}°C, மழை {pop}%",
         "out_of_range": "அடுத்த 16 நாட்களுக்கான முன்னறிவிப்பை மட்டுமே என்னால் தர முடியும்.",
         "place_not_found": "மன்னிக்கவும், '{name}' என்ற இடத்தைக் கண்டுபிடிக்க முடியவில்லை.",
+        "clarify_place": "'{name}' என்று கேட்டது. நீங்கள் சொன்னது {options}? ஒன்றைத் தேர்ந்தெடுங்கள் அல்லது நகரத்தின் பெயரை மீண்டும் சொல்லுங்கள்.",
         "api": "மன்னிக்கவும், வானிலை சேவையை அணுக முடியவில்லை.",
         "unsupported": "மன்னிக்கவும், தற்போது வானிலை தொடர்பான கேள்விகளுக்கு மட்டுமே என்னால் உதவ முடியும்.",
         "need_place": "எந்த நகரத்துக்கு நேரம் சொல்ல வேண்டும்? முதலில் அந்த நகரத்தின் வானிலையைக் கேளுங்கள், அல்லது இரண்டு நகரங்களையும் சொல்லுங்கள்.",
@@ -177,7 +180,10 @@ class Responder:
         if result["status"] == "unsupported":
             return t["unsupported"]
         if result["status"] == "error":
-            return t.get(result["error"], t["api"]).format(name=result.get("detail") or "", place=result.get("detail") or "")
+            options = {"en": " or ", "hi": " या ", "ta": " அல்லது "}[lang].join(
+                o["names"].get(lang) or o["canonical"] for o in result.get("options") or []
+            )
+            return t.get(result["error"], t["api"]).format(name=result.get("detail") or "", place=result.get("detail") or "", options=options)
         p = result["payload"]
         if p.get("kind") == "origin":
             return t["origin_set"].format(place=self._place_name(p.get("place"), lang))

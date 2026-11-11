@@ -14,10 +14,17 @@ class Canonicalizer:
         self.lex = canonical_lexicon()
         self.gaz = gazetteer()
 
-    def place(self, value: str):
+    def place(self, value: str, speech: bool = False):
         canon = self.gaz.lookup(value)
         if canon:
             return {"canonical": canon, "surface": value}
+        # Spoken input only: Whisper's by-ear spelling (भंगलुरू) of a known city. Several equally close
+        # cities are not guessed: the assistant asks which one. Typed text and the benchmarks never get here.
+        options = self.gaz.sounds_like(value) if speech else []
+        if len(options) == 1:
+            return {"canonical": options[0], "surface": value, "sounds_like": True}
+        if options:
+            return {"canonical": None, "surface": value, "options": options}
         if self.lex.home.find(tokenize(value)):
             return {"canonical": HOME, "surface": value}
         return {"canonical": None, "surface": value}
@@ -33,13 +40,13 @@ class Canonicalizer:
                 value["offset"] = -1
         return value
 
-    def canonicalize(self, nlu: dict, tokens):
+    def canonicalize(self, nlu: dict, tokens, speech: bool = False):
         frame = dict.fromkeys(SLOT_KEYS)
         sources = {}
         for s in nlu.get("slots", []):
             vt = tokenize(s["value"])
             if s["type"] == "place_name" and frame["place"] is None:
-                frame["place"] = self.place(s["value"])
+                frame["place"] = self.place(s["value"], speech)
             elif s["type"] in ("date", "time"):
                 d = self.date(vt, tokens)
                 if d and frame["date"] is None:

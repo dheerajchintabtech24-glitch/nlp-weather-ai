@@ -1,0 +1,10 @@
+﻿retry https://doi.org/10.18653/v1/2020.emnlp-main.588 ConnectionError
+retry https://doi.org/10.18653/v1/2020.emnlp-main.588 ConnectionError
+200 https://doi.org/10.18653/v1/2020.emnlp-main.588 -> https://aclanthology.org/2020.emnlp-main.588/ | SLURP: A Spoken Language Understanding Resource Package - ACL Anthology (attempt 3)
+200 https://doi.org/10.18653/v1/2020.findings-emnlp.445 -> https://aclanthology.org/2020.findings-emnlp.445/ | IndicNLPSuite: Monolingual Corpora, Evaluation Benchmarks and Pre-trained Multil (attempt 1)
+200 https://doi.org/10.18653/v1/2021.findings-acl.84 -> https://aclanthology.org/2021.findings-acl.84/ | A Survey of Data Augmentation Approaches for NLP - ACL Anthology (attempt 1)
+200 https://doi.org/10.18653/v1/2023.acl-long.235 -> https://aclanthology.org/2023.acl-long.235/ | MASSIVE: A 1M-Example Multilingual Natural Language Understanding Dataset with 5 (attempt 1)
+200 https://doi.org/10.18653/v1/N19-1380 -> https://aclanthology.org/N19-1380/ | Cross-lingual Transfer Learning for Multilingual Task Oriented Dialog - ACL Anth (attempt 1)
+retry https://doi.org/10.18653/v1/N19-1423 ConnectionError
+retry https://doi.org/10.18653/v1/N19-1423 ConnectionError
+200 https://doi.org/10.18653/v1/N19-1423 -> https://aclanthology.org/N19-1423/ | BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding (attempt 3)

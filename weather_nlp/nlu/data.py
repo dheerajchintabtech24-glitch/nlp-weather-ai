@@ -11,13 +11,15 @@ def dialect_path(lang: str, dialect: str, split: str, base: Path = DIALECT_DIR) 
     return base / f"{lang}_{dialect}_{split}.jsonl"
 
 
-def load_rows(langs, split, include_dialects=True, scenarios=None, max_per_file=None, seed=13, keep_scenarios=("weather",)):
-    """``max_per_file`` subsamples each file but always keeps rows of ``keep_scenarios``."""
+def load_rows(langs, split, include_dialects=True, scenarios=None, max_per_file=None, seed=13, keep_scenarios=("weather",), dialect_dir: Path = None):
+    """``max_per_file`` subsamples each file but always keeps rows of ``keep_scenarios``.
+    ``dialect_dir`` reads the synthetic dialect files from another folder (default data/processed/dialect)."""
     rng = random.Random(seed)
     rows = []
     files = [MASSIVE_DIR / f"{lang}_{split}.jsonl" for lang in langs]
     if include_dialects:
-        files += [dialect_path(l, d, split) for l in langs for d in DIALECTS[l] if d != "standard"]
+        base = {"base": Path(dialect_dir)} if dialect_dir else {}
+        files += [dialect_path(l, d, split, **base) for l in langs for d in DIALECTS[l] if d != "standard"]
     for path in files:
         if not path.exists():
             continue

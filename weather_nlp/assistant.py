@@ -7,14 +7,14 @@ dialect forms) it does not help; keep --normalize only as an ablation / for muri
 import copy
 from pathlib import Path
 
-from .config import DEFAULT_LOCATION, MODELS_DIR, WEATHER_INTENT
+from .config import DEFAULT_LOCATION, DIALECTS, MODELS_DIR, WEATHER_INTENT
 from .dialect.identifier import DialectIdentifier
 from .dialogue import Canonicalizer, ContextManager
 from .dialogue.state import Turn
 from .nlg import Responder
 from .nlu.predictor import RuleNLU, TransformerNLU
 from .preprocessing import detect_language, tokenize
-from .speech_text import prepare_speech
+from .speech_text import DIALECT_MIN_CONF, prepare_speech, rewrite
 from .tools import ToolRouter, WeatherTool
 from .tools.travel import classify, estimate
 from .tools.weather import WeatherError
@@ -106,6 +106,10 @@ class WeatherAssistant:
         fresh = (frame or {}).get("place") or {}
         carried = place.get("canonical") and fresh.get("canonical") != place.get("canonical")
         place_bit = place.get("canonical") or place.get("surface") or "none"
+        if fresh.get("sounds_like"):
+            place_bit += f" (speech: '{fresh['surface']}' is not in the gazetteer but sounds like it)"
+        elif fresh.get("options"):
+            place_bit += f" (speech: '{fresh['surface']}' sounds equally like {' / '.join(fresh['options'])}; asking which)"
         inherit = "carried from the previous turn, whatever language that turn used" if carried or mode in ("followup", "continue") else "read from this turn"
         intent = nlu.get("intent")
         conf = float(nlu.get("intent_conf") or 0)
@@ -131,13 +135,31 @@ class WeatherAssistant:
     def _pack(self, text, tokens, lang, shares, dialect, dconf, dsrc, nlu, frame, mode, state, result, reply_lang, trace):
         out_lang = reply_lang or self.reply_lang or lang
         speech_lang = lang if lang in ("en", "hi", "ta") else "en"
-        written = self.responder.render(result, out_lang)
-        spoken_src = written if out_lang == speech_lang else self.responder.render(result, speech_lang)
+        standard = self.responder.render(result, out_lang)
+        # Answer in the dialect that was spoken, when the reply is in that language and the ID is confident.
+        confident = out_lang == lang and dialect and float(dconf or 0.0) >= DIALECT_MIN_CONF
+        reply_dialect = dialect if confident else "standard"
+        written, rewrites = rewrite(standard, out_lang, reply_dialect)
+        if rewrites and trace:
+            trace[-1] = {
+                "title": "Reply",
+                "detail": f"Template in {out_lang}, then dialect transfer into {reply_dialect}: "
+                f"{len(rewrites)} lexicon rewrites. Every number still comes from the tool payload.",
+            }
+        spoken_src = standard if out_lang == speech_lang else self.responder.render(result, speech_lang)
         speech = prepare_speech(spoken_src, speech_lang, dialect, float(dconf or 0.0))
         nlu_public = {k: nlu[k] for k in ("intent", "intent_conf", "slots") if k in nlu}
         if "tags" in nlu:
             nlu_public["tags"] = nlu["tags"]
+        # Speech place correction, kept apart from the transcript (`text` stays exactly what Whisper wrote).
+        fresh = (frame or {}).get("place") or {}
+        speech_place = None
+        if fresh.get("sounds_like"):
+            speech_place = {"status": "corrected", "heard": fresh["surface"], "canonical": fresh["canonical"]}
+        elif fresh.get("options"):
+            speech_place = {"status": "clarify", "heard": fresh["surface"], "options": result.get("options") or []}
         return {
+            "speech_place": speech_place,
             "text": text,
             "tokens": tokens,
             "lang": lang,
@@ -155,13 +177,26 @@ class WeatherAssistant:
             "trace": trace,
             "reply_lang": out_lang,
             "response": written,
+            "response_standard": standard,
+            "reply_dialect": reply_dialect,
+            "reply_rewrites": rewrites,
             "speech_lang": speech["speech_lang"],
             "speech_base": speech["speech_base"],
             "speech_text": speech["speech_text"],
             "speech_dialect": speech["speech_dialect"],
         }
 
-    def handle(self, text: str, reply_lang: str = None, here=None) -> dict:
+    def restyle(self, standard_text: str, lang: str, dialect: str) -> dict:
+        """Regenerate a standard reply in another dialect of its language. No NLU, no state change."""
+        if dialect not in DIALECTS.get(lang, ()):
+            dialect = "standard"
+        written, rewrites = rewrite(standard_text, lang, dialect)
+        speech = prepare_speech(standard_text, lang, dialect, 1.0)
+        return {"response": written, "reply_dialect": dialect, "reply_rewrites": rewrites, **speech}
+
+    def handle(self, text: str, reply_lang: str = None, here=None, speech: bool = False, place_choice: str = None) -> dict:
+        """``speech``: the text is a Whisper transcript, so a misspelt known city may be matched by sound.
+        ``place_choice``: the city the user picked after a "did you mean A or B?" reply to this transcript."""
         tokens = tokenize(text)
         lang, shares = detect_language(text)
         dialect, dconf, dsrc = self.identify_dialect(text, lang)
@@ -178,7 +213,10 @@ class WeatherAssistant:
                 nlu = rule
         if dsrc == "none" and nlu.get("dialect"):
             dialect, dconf, dsrc = self.identify_dialect(text, lang, nlu)
-        frame = self.canon.canonicalize(nlu, nlu_tokens)
+        frame = self.canon.canonicalize(nlu, nlu_tokens, speech)
+        heard = frame.get("place") or {}
+        if place_choice and place_choice in (heard.get("options") or ()):
+            frame = {**frame, "place": {"canonical": place_choice, "surface": heard["surface"], "sounds_like": True}}
         kind, origin_mention, dest_mention = classify(text)
         before_origin = self.context.origin
 
@@ -243,7 +281,16 @@ class WeatherAssistant:
             trace = self._trace(lang, shares, dialect, dconf, dsrc, shown, frame, mode, state, result, None)
             return self._pack(text, tokens, lang, shares, dialect, dconf, dsrc, shown, frame, mode, state, result, reply_lang, trace)
 
-        result = self.router.route(state) if state["intent"] == WEATHER_INTENT else {"status": "unsupported"}
+        options = (frame.get("place") or {}).get("options")
+        if options and state["intent"] == WEATHER_INTENT:
+            # Two known cities sound equally like what Whisper wrote: ask instead of guessing. Date and
+            # weather words stay in the state, so "मदुरै" (or the button) answers the same question.
+            names = [{"canonical": c, "names": {l: self.canon.gaz.display(c, l) for l in ("en", "hi", "ta")}} for c in options]
+            result = {"status": "error", "error": "clarify_place", "detail": frame["place"]["surface"], "options": names}
+            self.context.drop_failed_place()
+            state = self.context.state.snapshot()
+        else:
+            result = self.router.route(state) if state["intent"] == WEATHER_INTENT else {"status": "unsupported"}
         if result.get("status") == "ok" and (result.get("payload") or {}).get("place"):
             self.context.remember_place(result["payload"]["place"])
             state = self.context.state.snapshot()

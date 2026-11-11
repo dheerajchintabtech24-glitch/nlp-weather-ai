@@ -1,0 +1,7 @@
+﻿
+final LayerNorm gain: mean 0.0151  mean|.| 0.0151  bias mean|.| 0.0037
+layer  6: mean |h| 0.2043   mean pairwise cosine across tokens 0.195
+layer 12: mean |h| 0.0048   mean pairwise cosine across tokens 0.971
+tokens compared: 66
+
+

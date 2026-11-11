@@ -18,6 +18,21 @@ from weather_nlp.data.massive import load_split, parse_annot_utt, prepare_massiv
 from weather_nlp.dialect import DialectAugmenter, DialectLexicon
 from weather_nlp.nlu.data import dialect_path
 
+# A rewrite whose ONLY change is one of these swaps still reads as standard Hindi (standard Hindi uses के / का
+# too), so it would teach the dialect classifier noise. Such rows are dropped after generation, which keeps
+# the random stream, and therefore every other row, unchanged.
+GENERIC_ONLY = {
+    ("hi", "bhojpuri"): {("की", "के"), ("का", "के"), ("को", "के")},
+    ("hi", "bambaiya"): {("की", "का")},
+}
+
+
+def only_generic(std_tokens, tokens, generic) -> bool:
+    if len(std_tokens) != len(tokens):
+        return False
+    changed = {(a, b) for a, b in zip(std_tokens, tokens) if a != b}
+    return bool(changed) and changed <= generic
+
 
 def augment(args):
     lex = DialectLexicon()
@@ -29,11 +44,14 @@ def augment(args):
             rows = load_split(lang, split)
             for dialect in lex.dialects(lang):
                 rng = random.Random(f"{lang}-{dialect}-{split}-{args.seed}")
+                generic = GENERIC_ONLY.get((lang, dialect), set())
                 out = []
                 for r in rows:
                     if r["scenario"] != "weather" and rng.random() >= frac:
                         continue
                     for k, (toks, tags) in enumerate(aug.variants(r, dialect, k=args.variants, rng=rng)):
+                        if only_generic(r["tokens"], toks, generic):
+                            continue
                         out.append({
                             **r,
                             "id": f"{r['id']}-{dialect}-{k}",

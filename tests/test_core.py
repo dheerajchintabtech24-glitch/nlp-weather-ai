@@ -2,7 +2,10 @@ import random
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+_RETRAINED = Path(__file__).resolve().parents[1] / "models" / "nlu" / "muril_dialect_retrained"
 
 from weather_nlp.data.massive import parse_annot_utt, to_annot_utt  # noqa: E402
 from weather_nlp.dialect import DialectAugmenter, LexiconNormalizer  # noqa: E402
@@ -15,6 +18,13 @@ from weather_nlp.preprocessing import detect_language, fold, tamil_stem_candidat
 from weather_nlp.speech_text import dialectize, prepare_speech, to_speech_text  # noqa: E402
 from weather_nlp.assistant import WeatherAssistant  # noqa: E402
 from weather_nlp.tools import ToolRouter, WeatherTool  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _isolated_geocode_cache(tmp_path, monkeypatch):
+    """Tests never read or write the running app's geocode cache (.cache/geocode.json): a real user asking
+    about, say, "Gondor" caches the village "Gondor Terara", which would otherwise leak into offline tests."""
+    monkeypatch.setattr("weather_nlp.tools.weather.CACHE_DIR", tmp_path)
 
 
 def test_bio_roundtrip():
@@ -49,6 +59,39 @@ def test_tamil_stemming_resolves_places():
                            ("கேரளாவில்", None), ("சென்னைல", "Chennai"), ("மதுரைக்கு", "Madurai"), ("கோவைல", "Coimbatore")]:
         assert gaz.lookup(surface) == canon, surface
     assert "சென்னை" in tamil_stem_candidates("சென்னையில்")
+
+
+def test_spoken_place_spellings_resolve_by_sound_only_for_speech():
+    gaz, canon = gazetteer(), Canonicalizer()
+    # Whisper-small's spellings from the mic tests and romanised forms; typed text keeps the exact lookup.
+    for heard, city in [("भंगलुरू", "Bengaluru"), ("मुमबाई", "Mumbai"), ("இந்து பெங்கலோருவில்", "Bengaluru"),
+                        ("மதுரியில்", "Madurai"), ("Bangaluru", "Bengaluru"), ("Chenai", "Chennai")]:
+        assert gaz.lookup(heard) is None and gaz.sounds_like(heard) == [city], heard
+        assert canon.place(heard, speech=True) == {"canonical": city, "surface": heard, "sounds_like": True}
+        assert canon.place(heard)["canonical"] is None
+    for word in ("இந்து", "शुरू", "बारिश", "गोंडोर", "Gondor", "Paris", "சிதம்பரத்தில்"):
+        assert gaz.sounds_like(word) == [], word
+    assert gaz.sounds_like("மதுரி") == ["Madurai", "Mathura"]  # equally close: the assistant asks
+
+
+def test_ambiguous_spoken_place_asks_and_the_choice_answers_the_same_question():
+    class TagFirstWordAsPlace:  # stands in for MuRIL tagging Whisper's word as a place
+        def predict(self, tokens):
+            return {"intent": "weather_query", "intent_conf": 0.99, "slots": [{"type": "place_name", "value": tokens[0]}], "tags": []}
+
+    heard = "மதுரிக்கு நாளை மழை வருமா?"
+    bot = WeatherAssistant(nlu=TagFirstWordAsPlace(), offline=True)
+    out = bot.handle(heard, speech=True)
+    assert out["text"] == heard and out["tool"]["error"] == "clarify_place"
+    assert [o["canonical"] for o in out["speech_place"]["options"]] == ["Madurai", "Mathura"]
+    assert "மதுரை" in out["response"] and "மதுரா" in out["response"]
+    assert out["state"]["slots"]["date"] == {"offset": 1}
+    out = bot.handle(heard, speech=True, place_choice="Madurai")
+    assert out["tool"]["payload"]["place"]["canonical"] == "Madurai" and out["tool"]["payload"]["days"][0]["offset"] == 1
+    assert out["speech_place"] == {"status": "corrected", "heard": "மதுரிக்கு", "canonical": "Madurai"}
+    bot.reset()
+    typed = bot.handle(heard)
+    assert typed["speech_place"] is None and typed["tool"]["error"] == "place_not_found"
 
 
 def test_augmentation_keeps_alignment():
@@ -180,6 +223,44 @@ def test_travel_followup_keeps_place_across_languages():
     there = bot.handle("उदर जाने में कितना देर लगेगा")
     assert there["lang"] == "hi" and there["nlu"]["intent"] == "travel_time"
     assert there["tool"]["payload"]["place"]["canonical"] == "Visakhapatnam"
+
+
+def test_reply_follows_question_dialect_and_can_be_restyled():
+    class _SaysBhojpuri:
+        labels = ["hi:bhojpuri"]
+
+        def predict_one(self, text):
+            return "hi:bhojpuri", 0.9
+
+        def scores(self, texts):
+            return [[1.0] for _ in texts]
+
+    bot = WeatherAssistant(nlu=RuleNLU(), dialect_id=_SaysBhojpuri(), offline=True)
+    out = bot.handle("काल्ह बलिया में बरखा होई का?")
+    assert out["reply_dialect"] == "bhojpuri" and out["reply_rewrites"]
+    assert "बरखा" in out["response"] and "बारिश" in out["response_standard"]
+    assert f"{out['tool']['payload']['days'][0]['pop']}%" in out["response"]
+    assert bot.handle("और परसों?", reply_lang="en")["reply_dialect"] == "standard"
+    hary = bot.restyle(out["response_standard"], "hi", "haryanvi")
+    assert hary["reply_dialect"] == "haryanvi" and "मींह" in hary["response"] and "म्ह" in hary["response"]
+    assert bot.restyle(out["response_standard"], "hi", "kongu")["response"] == out["response_standard"]
+    ta = bot.restyle("காற்றின் வேகம் மணிக்கு 22 கி.மீ வரை இருக்கும்.", "ta", "kongu")["response"]
+    assert "கி.மீ" in ta and "இருக்குமுங்க" in ta
+
+
+@pytest.mark.skipif(not (_RETRAINED / "encoder" / "model.safetensors").exists(), reason="retrained MuRIL weights not present (gitignored)")
+def test_retrained_muril_drives_the_assistant():
+    from weather_nlp.nlu.predictor import TransformerNLU
+
+    bot = WeatherAssistant(nlu=TransformerNLU(_RETRAINED), offline=True)
+    first = bot.handle("कल बेंगलुरु में बारिश होगी क्या")
+    slots = first["state"]["slots"]
+    assert first["nlu"]["intent"] == "weather_query"
+    assert slots["place"]["canonical"] == "Bengaluru" and slots["date"] == {"offset": 1} and slots["descriptor"] == "rain"
+    follow = bot.handle("சென்னையில்?")
+    assert follow["state"]["slots"]["place"]["canonical"] == "Chennai" and follow["state"]["slots"]["date"] == {"offset": 1}
+    assert bot.handle("set an alarm for 6 am")["tool"]["status"] == "unsupported"
+    assert bot.handle("what's the weather in Gondor")["tool"]["status"] == "error"
 
 
 def test_speech_follows_question_language_not_reply_language():

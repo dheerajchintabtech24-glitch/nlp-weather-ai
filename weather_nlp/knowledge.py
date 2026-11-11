@@ -1,10 +1,49 @@
 """Language-independent knowledge: place gazetteer and canonical value lexicons."""
 
 import json
+import re
 from functools import lru_cache
 
 from .config import RESOURCES
 from .preprocessing import fold, tamil_stem_candidates, token_script, tokenize
+
+# Sound-alike key for speech input only: Whisper spells place names by ear (भंगलुरू, பெங்கலோரு, Bangaluru),
+# so compare them with aspirated/plain, long/short vowels and merged Tamil l/n/r sounds treated as equal.
+# Latin spellings (English names and romanised Hindi/Tamil) drop the h of bh/dh/th/kh..., ee=i, oo=u, w=v
+# and doubled letters.
+_SOUND = str.maketrans(
+    {
+        **dict(zip("खघछझठढथधफभशषण", "कगचजटडतदपबससन")),
+        **dict(zip("ीूैौॉईऊऐऔ", "िुेोोइउएओ")),
+        "ं": "म",  # anusvara before a labial is म (मुंबई ~ मुमबई)
+        "्": None,
+        **dict(zip("ளழணநறீூேோஈஊஏஓ", "லலனனரிுெொஇஉஎஒ")),
+        "்": None,
+    }
+)
+
+
+# Vowels (Latin, Devanagari and Tamil letters and signs). Spelling and ASR variation sits mostly in vowels, so
+# between two equally close places the one with fewer consonant edits wins (Bangaluru is Bengaluru, not
+# Mangaluru).
+_VOWELS = re.compile(r"[aeiouऄ-औा-ौஅ-ஔா-ௌ]")
+
+
+def _sound(s):
+    if token_script(s) == "en":
+        s = re.sub(r"[^a-z]", "", s.lower()).replace("ee", "i").replace("oo", "u").replace("w", "v")
+        return re.sub(r"(.)\1+", r"\1", re.sub(r"([bcdgjkpt])h", r"\1", s))
+    return fold(s).translate(_SOUND)
+
+
+def _edits(a, b):
+    """Levenshtein distance."""
+    row = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        prev, row[0] = row[0], i
+        for j, cb in enumerate(b, 1):
+            prev, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, prev + (ca != cb))
+    return row[-1]
 
 
 class FormMatcher:
@@ -87,6 +126,53 @@ class Gazetteer:
             else:
                 i += 1
         return spans
+
+    def sounds_like(self, value):
+        """Speech input only: the known places a slot value sounds like, for Whisper's by-ear spellings.
+
+        Returns a sorted list: empty (no match), one place (a correction) or several equally close places
+        (the caller asks which one). Callers use it only for a span the NLU already tagged as a place and
+        that ``lookup`` missed. Each word is compared with gazetteer forms of its own script (Devanagari,
+        Tamil or Latin). Keys of 5-8 sounds may differ by one edit, 9+ by two, shorter ones must match
+        exactly (இந்து must not become Indore). Tamil case endings are stripped first. Equally close places
+        are ranked by consonant edits, then by the Tamil glide; a tie that is still left is returned whole.
+        """
+        if not hasattr(self, "_sound_forms"):
+            self._sound_forms = [
+                (key, _VOWELS.sub("", key), canon, token_script(form))
+                for canon, info in self.places.items()
+                for lang in ("en", "hi", "ta")
+                for form in info.get(lang, [])
+                if len(form.split()) == 1
+                for key in [_sound(form)]
+            ]
+        best, hits = None, set()
+        for word in tokenize(value):
+            script = token_script(word)
+            if script not in ("en", "hi", "ta"):
+                continue
+            for stem in tamil_stem_candidates(word) if script == "ta" else [word]:
+                key = _sound(stem)
+                if len(key) < 3:
+                    continue
+                limit = (len(key) - 1) // 4
+                # Tamil glide before a case ending: -யில் follows i/e/ai stems, -வில் u/o/ā stems, which
+                # settles near-ties (மதுரியில் is மதுரை Madurai, not மதுரா Mathura).
+                glide = word[len(stem)] if word != stem and word.startswith(stem) else ""
+                consonants = _VOWELS.sub("", key)
+                for form_key, form_consonants, canon, form_script in self._sound_forms:
+                    if form_script != script or abs(len(form_key) - len(key)) > limit:
+                        continue
+                    d = _edits(key, form_key)
+                    if d > limit:
+                        continue
+                    clash = (glide == "ய" and form_key[-1] not in "ிெை") or (glide == "வ" and form_key[-1] not in "ுொா")
+                    rank = (d, _edits(consonants, form_consonants), clash)
+                    if best is None or rank < best:
+                        best, hits = rank, {canon}
+                    elif rank == best:
+                        hits.add(canon)
+        return sorted(hits)
 
     def coords(self, canon):
         info = self.places.get(canon)

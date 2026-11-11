@@ -1,0 +1,59 @@
+{
+  "model": "muril_dialect_retrained",
+  "replaces_missing": "models/nlu/muril_dialect/encoder/model.safetensors (original fine-tuned weights, never pushed)",
+  "base_checkpoint": {
+    "repo": "google/muril-base-cased",
+    "revision": "afd9f36c7923d54e97903922ff1b260d091d202f",
+    "file": "pytorch_model.bin",
+    "sha256": "e65e3b7aaa3ce16d23fc4218783efd0417880655f8f398e6cb1a111a0de0c95f",
+    "license": "apache-2.0"
+  },
+  "command": "python scripts/train_nlu.py --name muril_dialect_retrained --max-per-file 800 --max-dev-per-file 100 --epochs 3 --freeze-embeddings --dialect-dir data/processed/dialect_original --checkpoint-dir experiments/muril_retrain/checkpoints",
+  "data": {
+    "massive": "data/processed/massive (MASSIVE 1.1 en/hi/ta, 11514/2033/2974 rows per locale)",
+    "dialect": "data\\processed\\dialect_original = data/processed/dialect at commit d733fd1 (blob ids verified)",
+    "train_rows": 8000,
+    "dev_rows": 1251
+  },
+  "selection": {
+    "rule": "best dev (intent_acc + slot_f1) / 2",
+    "best_epoch": 2,
+    "best_dev": {
+      "n": 1251,
+      "intent_acc": 0.9792166266986411,
+      "slot_p": 0.7700228832951945,
+      "slot_r": 0.8470736312146003,
+      "slot_f1": 0.8067126161222655,
+      "exact_match": 0.7074340527577938
+    }
+  },
+  "run": {
+    "start": "2026-11-03T19:05:38.8742979+05:30",
+    "end": "2026-11-03T19:34:40.4455797+05:30",
+    "minutes": 29,
+    "device": "cpu",
+    "cpu": "AMD Ryzen 7 7735U with Radeon Graphics",
+    "python": "3.13.7",
+    "torch": "2.11.0+cpu",
+    "transformers": "5.22.1"
+  },
+  "resources": {
+    "samples": 54,
+    "cpu_load_mean_pct": 97,
+    "thermal_zone_max_c": 69.0,
+    "thermal_throttling_seen": false,
+    "ram_available_min_gb": 0.61,
+    "train_working_set_max_gb": 3.35,
+    "disk_free_min_gb": 700.0
+  },
+  "files_sha256": {
+    "encoder/config.json": "e3b4d1c066f2fa9e4395c880e72bb83e892428cf03ac4051e4ceeb1590788b0c",
+    "encoder/model.safetensors": "0adfb87583964b62390070c9bf53828d8c85cdae6e0b2142fa96f65a2cc216ce",
+    "encoder/tokenizer.json": "5b04d686f15722ad159b785ef5fb5e25df011bae5d80862486df4885fa884d06",
+    "encoder/tokenizer_config.json": "477630d0226b178cfa63c3d13d8a1f7cf4aeb5ba51169cf2c5d7b19cb82b4954",
+    "heads.pt": "c7d99dd35908561f45849d6c79686fc4488f13d0048b3394edbe47c7f36cbc01",
+    "meta.json": "e5edb08757410ee72b1d8c0b250af5968378cb350a452dce7352323dbe8af046",
+    "train_log.json": "ee2058a6cde176b55279c433309a4c8aad6a56977b83d303957688bf7284fb98"
+  },
+  "checkpoints": "experiments/muril_retrain/checkpoints/epoch_{1,2,3} (local only)"
+}

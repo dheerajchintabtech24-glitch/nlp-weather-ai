@@ -7,9 +7,11 @@ Discourse particles are left off: they mark questions, not forecasts.
 """
 
 import re
+import unicodedata
+from functools import lru_cache
 
 from .dialect.lexicon import DialectLexicon
-from .preprocessing.text import fold, normalize_text
+from .preprocessing.text import fold
 
 # Applied only when the dialect classifier is confident. Below this, speak standard wording.
 DIALECT_MIN_CONF = 0.45
@@ -54,7 +56,8 @@ _UNITS = {
 }
 
 _PAUSE = set(".,;:?!।")
-_SPLIT = re.compile(r"([?!.,;:\u0964])")
+# A full stop only splits when it ends a word, so abbreviations like கி.மீ stay whole.
+_SPLIT = re.compile(r"([?!,;:\u0964]|\.(?=\s|$))")
 _DEG_RANGE = re.compile(r"(?<!\d)(-?\d+)\s*[–—-]\s*(-?\d+)\s*°\s*C\b", re.I)
 _DEG = re.compile(r"(?<!\d)(-?\d+)\s*°\s*C\b", re.I)
 _PCT = re.compile(r"(?<!\d)(-?\d+)\s*%")
@@ -113,8 +116,8 @@ def _pick(variants, std_tokens):
 
 
 def _pieces(text: str):
-    text = normalize_text(text)
-    text = _SPLIT.sub(r" \1 ", text)
+    # Keep the original casing (written replies show it); matching folds each piece anyway.
+    text = _SPLIT.sub(r" \1 ", unicodedata.normalize("NFC", text))
     return [t for t in text.split() if t]
 
 
@@ -129,17 +132,14 @@ def _join(pieces):
     return re.sub(r"\s+", " ", " ".join(out)).strip()
 
 
-def dialectize(text: str, lang: str, dialect: str, lexicon: DialectLexicon = None) -> str:
-    """Replace standard words with the first differing dialect variant. No particles."""
-    if lang not in ("hi", "ta") or not dialect or dialect == "standard":
-        return text
-    lexicon = lexicon or DialectLexicon()
-    if dialect not in lexicon.raw.get(lang, {}).get("dialects", {}):
-        return text
-    layer = lexicon.layer(lang, dialect)
-    pieces = _pieces(text)
+@lru_cache(maxsize=1)
+def _default_lexicon() -> DialectLexicon:
+    return DialectLexicon()
+
+
+def _rewrite_line(line: str, layer, phrases, changes: list) -> str:
+    pieces = _pieces(line)
     folded = [fold(p) if p not in _PAUSE else p for p in pieces]
-    phrases = sorted(layer.phrases.items(), key=lambda kv: len(kv[0]), reverse=True)
     out = []
     i = 0
     while i < len(pieces):
@@ -160,6 +160,7 @@ def dialectize(text: str, lang: str, dialect: str, lexicon: DialectLexicon = Non
             if not pick:
                 continue
             out.extend(pick)
+            changes.append({"from": " ".join(pieces[i : i + n]), "to": " ".join(pick)})
             i += n
             matched = True
             break
@@ -169,10 +170,34 @@ def dialectize(text: str, lang: str, dialect: str, lexicon: DialectLexicon = Non
         pick = _pick(variants, [pieces[i]]) if variants else None
         if pick:
             out.extend(pick)
+            changes.append({"from": pieces[i], "to": " ".join(pick)})
         else:
             out.append(pieces[i])
         i += 1
     return _join(out)
+
+
+def rewrite(text: str, lang: str, dialect: str, lexicon: DialectLexicon = None):
+    """Standard -> dialect wording, longest phrase first, then word by word. No particles.
+
+    Returns ``(text, changes)`` where ``changes`` lists every ``{"from": standard, "to": dialect}``
+    substitution, so callers can show exactly what the dialect layer did. Line breaks are kept.
+    """
+    if lang not in ("hi", "ta") or not dialect or dialect == "standard":
+        return text, []
+    lexicon = lexicon or _default_lexicon()
+    if dialect not in lexicon.raw.get(lang, {}).get("dialects", {}):
+        return text, []
+    layer = lexicon.layer(lang, dialect)
+    phrases = sorted(layer.phrases.items(), key=lambda kv: len(kv[0]), reverse=True)
+    changes = []
+    lines = [_rewrite_line(line, layer, phrases, changes) for line in text.split("\n")]
+    return "\n".join(lines), changes
+
+
+def dialectize(text: str, lang: str, dialect: str, lexicon: DialectLexicon = None) -> str:
+    """Replace standard words with the first differing dialect variant. No particles."""
+    return rewrite(text, lang, dialect, lexicon)[0]
 
 
 def prepare_speech(text: str, lang: str, dialect: str = "standard", dialect_conf: float = 0.0, lexicon: DialectLexicon = None) -> dict:

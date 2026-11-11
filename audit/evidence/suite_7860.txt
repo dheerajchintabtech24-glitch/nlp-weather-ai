@@ -1,0 +1,171 @@
+﻿==== required cities (spoken)
+---- hi Bengaluru: said 'आज बेंगलुरु में मौसम कैसा है?' -> Whisper 'आज भेंगलुरू में मोसम कैसा है.' (hi)
+PASS hi Bengaluru
+     text: आज भेंगलुरू में मोसम कैसा है.
+     speech_place: {"status": "corrected", "heard": "भेंगलुरू", "canonical": "Bengaluru"}
+     state: place=Bengaluru date={'offset': 0} intent=weather_query mode=new
+     reply: आज बेंगलुरु में मौसम: बारिश की बौछारें। अधिकतम तापमान 29°C, न्यूनतम 20°C, बारिश की संभावना 82%।
+---- hi Delhi: said 'आज दिल्ली में मौसम कैसा है?' -> Whisper 'आज दिल्ली में मुसम कैसा है' (hi)
+PASS hi Delhi
+     text: आज दिल्ली में मुसम कैसा है
+     speech_place: null
+     state: place=Delhi date={'offset': 0} intent=weather_query mode=new
+     reply: आज दिल्ली में मौसम: साफ़ आसमान। अधिकतम तापमान 28°C, न्यूनतम 18°C, बारिश की संभावना 0%।
+---- hi Mumbai: said 'कल मुंबई में बारिश होगी क्या?' -> Whisper 'कल मुमबाई में बारिष होगी क्या?' (hi)
+PASS hi Mumbai
+     text: कल मुमबाई में बारिष होगी क्या?
+     speech_place: {"status": "corrected", "heard": "मुमबाई", "canonical": "Mumbai"}
+     state: place=Mumbai date={'offset': 1} intent=weather_query mode=new
+     reply: कल मुंबई में मौसम: आंशिक बादल। अधिकतम तापमान 36°C, न्यूनतम 26°C, बारिश की संभावना 4%।
+---- ta Bengaluru: said 'இன்று பெங்களூருவில் வானிலை எப்படி இருக்கிறது?' -> Whisper 'இந்து பெங்கலோருவில் வானுலை எப்படி இருக்கிறது?' (ta)
+PASS ta Bengaluru
+     text: இந்து பெங்கலோருவில் வானுலை எப்படி இருக்கிறது?
+     speech_place: {"status": "corrected", "heard": "இந்து பெங்கலோருவில்", "canonical": "Bengaluru"}
+     state: place=Bengaluru date=None intent=weather_query mode=new
+     reply: தற்போது பெங்களூர் வானிலை: மேகமூட்டம், வெப்பநிலை 20°C, ஈரப்பதம் 98%. இன்று அதிகபட்சம் 29°C, குறைந்தபட்சம் 20°C, மழைக்கான வாய்ப்பு 82%.
+---- ta Chennai: said 'இன்று சென்னையில் வானிலை எப்படி இருக்கிறது?' -> Whisper 'இந்தச் சென்னையில் வானலை எப்படி இருக்கிறது?' (ta)
+PASS ta Chennai
+     text: இந்தச் சென்னையில் வானலை எப்படி இருக்கிறது?
+     speech_place: null
+     state: place=Chennai date=None intent=weather_query mode=new
+     reply: தற்போது சென்னை வானிலை: ஓரளவு மேகமூட்டம், வெப்பநிலை 27°C, ஈரப்பதம் 89%. இன்று அதிகபட்சம் 30°C, குறைந்தபட்சம் 25°C, மழைக்கான வாய்ப்பு 88%.
+---- ta Madurai: said 'நாளைக்கு மதுரையில் மழை வருமா?' -> Whisper 'நாறைக்கு மதுரியில் மழைவருமா?' (ta)
+PASS ta Madurai
+     text: நாறைக்கு மதுரியில் மழைவருமா?
+     speech_place: {"status": "corrected", "heard": "மதுரியில்", "canonical": "Madurai"}
+     state: place=Madurai date=None intent=weather_query mode=new
+     reply: ஆம், இன்று மதுரை பகுதியில் மழை பெய்ய வாய்ப்பு உள்ளது (86%). குடை எடுத்துச் செல்லுங்கள்.
+
+==== English speech (must be unchanged: exact lookup, no correction)
+---- en Bengaluru: said 'What is the weather in Bengaluru today?' -> Whisper 'What is the weather in Bangalore today?' (en)
+PASS en Bengaluru
+     text: What is the weather in Bangalore today?
+     speech_place: null
+     state: place=Bengaluru date={'offset': 0} intent=weather_query mode=new
+     reply: Today in Bengaluru: rain showers. High 29°C, low 20°C, 82% chance of rain.
+---- en Chennai: said 'Will it rain in Chennai tomorrow?' -> Whisper 'Will it rain in Chennai tomorrow?' (en)
+PASS en Chennai
+     text: Will it rain in Chennai tomorrow?
+     speech_place: null
+     state: place=Chennai date={'offset': 1} intent=weather_query mode=new
+     reply: Yes, rain is likely tomorrow in Chennai (61% chance). Take an umbrella.
+
+==== correctly transcribed names stay unchanged (transcripts as Whisper writes them)
+---- exact hi: speech transcript 'आज दिल्ली में मौसम कैसा है' 
+PASS exact hi
+     text: आज दिल्ली में मौसम कैसा है
+     speech_place: null
+     state: place=Delhi date={'offset': 0} intent=weather_query mode=new
+     reply: आज दिल्ली में मौसम: साफ़ आसमान। अधिकतम तापमान 28°C, न्यूनतम 18°C, बारिश की संभावना 0%।
+---- exact ta: speech transcript 'இன்று சென்னையில் வானிலை எப்படி இருக்கிறது?' 
+PASS exact ta
+     text: இன்று சென்னையில் வானிலை எப்படி இருக்கிறது?
+     speech_place: null
+     state: place=Chennai date={'offset': 0} intent=weather_query mode=new
+     reply: இன்று சென்னை வானிலை: மழைச்சாரல். அதிகபட்ச வெப்பநிலை 30°C, குறைந்தபட்ச வெப்பநிலை 25°C, மழைக்கான வாய்ப்பு 88%.
+
+==== unknown cities must not become known ones
+---- unknown hi (spoken): said 'गोंडोर में मौसम कैसा है?' -> Whisper 'गोंडोर में मोसम कैसा है' (hi)
+PASS unknown hi (spoken)
+     text: गोंडोर में मोसम कैसा है
+     speech_place: null
+     state: place=None date=None intent=weather_query mode=new
+     reply: माफ़ कीजिए, मुझे 'गोंडोर' नाम की जगह नहीं मिली।
+---- unknown ta (spoken, real town outside the gazetteer): said 'சிதம்பரத்தில் இன்று வானிலை எப்படி?' -> Whisper 'சிதம்பரத்தில் இன்று வானலை எப்படி?' (ta)
+PASS unknown ta (spoken, real town outside the gazetteer)
+     text: சிதம்பரத்தில் இன்று வானலை எப்படி?
+     speech_place: null
+     state: place=None date={'offset': 0} intent=weather_query mode=new
+     reply: மன்னிக்கவும், 'சிதம்பரத்தில்' என்ற இடத்தைக் கண்டுபிடிக்க முடியவில்லை.
+---- unknown hi transcript: speech transcript 'झुमरीतलैया में आज मौसम कैसा है?' 
+PASS unknown hi transcript
+     text: झुमरीतलैया में आज मौसम कैसा है?
+     speech_place: null
+     state: place=None date={'offset': 0} intent=weather_query mode=new
+     reply: माफ़ कीजिए, मुझे 'झुमरीतलैया' नाम की जगह नहीं मिली।
+---- unknown en transcript: speech transcript 'weather in Qwertyuiopville today' 
+PASS unknown en transcript
+     text: weather in Qwertyuiopville today
+     speech_place: null
+     state: place=None date={'offset': 0} intent=weather_query mode=new
+     reply: Sorry, I couldn't find the place 'qwertyuiopville'.
+
+==== ambiguous: ask, then the choice answers the same question
+---- ambiguous ta (spoken): said 'மதுரிக்கு நாளை மழை வருமா?' -> Whisper 'மதுறிக்கு நாளை மரை வருமா?' (ta)
+PASS ambiguous ta (spoken)
+     text: மதுறிக்கு நாளை மரை வருமா?
+     speech_place: {"status": "clarify", "heard": "மதுறிக்கு", "options": [{"canonical": "Madurai", "names": {"en": "Madurai", "hi": "मदुरै", "ta": "மதுரை"}}, {"canonical": "Mathura", "names": {"en": "Mathura", "hi": "मथुरा", "ta": "மதுரா"}}]}
+     state: place=None date={'offset': 1} intent=weather_query mode=new
+     reply: 'மதுறிக்கு' என்று கேட்டது. நீங்கள் சொன்னது மதுரை அல்லது மதுரா? ஒன்றைத் தேர்ந்தெடுங்கள் அல்லது நகரத்தின் பெயரை மீண்டும் சொல்லுங்கள்.
+---- ambiguous ta transcript: speech transcript 'மதுறிக்கு நாளை மரை வருமா?' 
+PASS ambiguous ta transcript
+     text: மதுறிக்கு நாளை மரை வருமா?
+     speech_place: {"status": "clarify", "heard": "மதுறிக்கு", "options": [{"canonical": "Madurai", "names": {"en": "Madurai", "hi": "मदुरै", "ta": "மதுரை"}}, {"canonical": "Mathura", "names": {"en": "Mathura", "hi": "मथुरा", "ta": "மதுரா"}}]}
+     state: place=None date={'offset': 1} intent=weather_query mode=new
+     reply: 'மதுறிக்கு' என்று கேட்டது. நீங்கள் சொன்னது மதுரை அல்லது மதுரா? ஒன்றைத் தேர்ந்தெடுங்கள் அல்லது நகரத்தின் பெயரை மீண்டும் சொல்லுங்கள்.
+----   -> button Madurai: speech transcript 'மதுறிக்கு நாளை மரை வருமா?' Madurai
+PASS   -> button Madurai
+     text: மதுறிக்கு நாளை மரை வருமா?
+     speech_place: {"status": "corrected", "heard": "மதுறிக்கு", "canonical": "Madurai"}
+     state: place=Madurai date={'offset': 1} intent=weather_query mode=continue
+     reply: நாளை மதுரை வானிலை: மழைச்சாரல். அதிகபட்ச வெப்பநிலை 32°C, குறைந்தபட்ச வெப்பநிலை 24°C, மழைக்கான வாய்ப்பு 90%.
+---- ambiguous ta transcript again: speech transcript 'மதுறிக்கு நாளை மரை வருமா?' 
+PASS ambiguous ta transcript again
+     text: மதுறிக்கு நாளை மரை வருமா?
+     speech_place: {"status": "clarify", "heard": "மதுறிக்கு", "options": [{"canonical": "Madurai", "names": {"en": "Madurai", "hi": "मदुरै", "ta": "மதுரை"}}, {"canonical": "Mathura", "names": {"en": "Mathura", "hi": "मथुरा", "ta": "மதுரா"}}]}
+     state: place=None date={'offset': 1} intent=weather_query mode=new
+     reply: 'மதுறிக்கு' என்று கேட்டது. நீங்கள் சொன்னது மதுரை அல்லது மதுரா? ஒன்றைத் தேர்ந்தெடுங்கள் அல்லது நகரத்தின் பெயரை மீண்டும் சொல்லுங்கள்.
+----   -> typed answer மதுரையில்?: typed 'மதுரையில்?' 
+PASS   -> typed answer மதுரையில்?
+     text: மதுரையில்?
+     speech_place: null
+     state: place=Madurai date={'offset': 1} intent=qa_factoid mode=followup
+     reply: நாளை மதுரை வானிலை: மழைச்சாரல். அதிகபட்ச வெப்பநிலை 32°C, குறைந்தபட்ச வெப்பநிலை 24°C, மழைக்கான வாய்ப்பு 90%.
+---- ambiguous en transcript: speech transcript 'will it rain in Madurra tomorrow' 
+PASS ambiguous en transcript
+     text: will it rain in Madurra tomorrow
+     speech_place: {"status": "corrected", "heard": "madurra", "canonical": "Madurai"}
+     state: place=Madurai date={'offset': 1} intent=weather_query mode=new
+     reply: Yes, rain is likely tomorrow in Madurai (90% chance). Take an umbrella.
+
+==== typed misspellings stay as before (no sound matching for typed text)
+---- typed hi: typed 'आज भंगलुरू में मौसम कैसा है?' 
+PASS typed hi
+     text: आज भंगलुरू में मौसम कैसा है?
+     speech_place: null
+     state: place=None date={'offset': 0} intent=weather_query mode=new
+     reply: माफ़ कीजिए, मुझे 'भंगलुरू' नाम की जगह नहीं मिली।
+---- typed ta: typed 'மதுறிக்கு நாளை மரை வருமா?' 
+PASS typed ta
+     text: மதுறிக்கு நாளை மரை வருமா?
+     speech_place: null
+     state: place=None date={'offset': 1} intent=weather_query mode=new
+     reply: மன்னிக்கவும், 'மதுறிக்கு' என்ற இடத்தைக் கண்டுபிடிக்க முடியவில்லை.
+
+==== cross-language follow-ups keep the state
+---- 1 spoken hi: said 'कल बेंगलुरु में मौसम कैसा रहेगा?' -> Whisper 'कल बंगलुरु में मोसम कैसा रहेगा?' (hi)
+PASS 1 spoken hi
+     text: कल बंगलुरु में मोसम कैसा रहेगा?
+     speech_place: null
+     state: place=Bengaluru date={'offset': 1} intent=weather_query mode=new
+     reply: कल बेंगलुरु में मौसम: बूंदाबांदी। अधिकतम तापमान 28°C, न्यूनतम 19°C, बारिश की संभावना 78%।
+---- 2 spoken ta follow-up: said 'சென்னையில்?' -> Whisper 'Chennai' (en)
+PASS 2 spoken ta follow-up
+     text: Chennai
+     speech_place: null
+     state: place=Chennai date={'offset': 1} intent=qa_factoid mode=followup
+     reply: Tomorrow in Chennai: drizzle. High 29°C, low 24°C, 61% chance of rain.
+---- 3 typed en follow-up: typed 'what about today' 
+PASS 3 typed en follow-up
+     text: what about today
+     speech_place: null
+     state: place=Chennai date={'offset': 0} intent=news_query mode=followup
+     reply: Today in Chennai: rain showers. High 30°C, low 25°C, 88% chance of rain.
+---- 4 spoken hi follow-up: said 'और मुंबई में?' -> Whisper 'और मुमबाई में' (hi)
+PASS 4 spoken hi follow-up
+     text: और मुमबाई में
+     speech_place: {"status": "corrected", "heard": "मुमबाई", "canonical": "Mumbai"}
+     state: place=Mumbai date={'offset': 0} intent=qa_factoid mode=followup
+     reply: आज मुंबई में मौसम: बूंदाबांदी। अधिकतम तापमान 35°C, न्यूनतम 26°C, बारिश की संभावना 18%।
+
+ALL PASS

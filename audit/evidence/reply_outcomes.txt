@@ -1,0 +1,12 @@
+﻿
+original (hi/ta rows: 5098, gate 0.45)
+  model        std->dialect reply   dialect->own dialect   dialect->wrong dialect   dialect->standard reply
+  production                0.9%                  85.1%                     2.2%                    12.7%
+  candidate                 1.0%                  83.8%                     2.4%                    13.7%
+  filtered                  0.9%                  84.1%                     2.4%                    13.5%
+
+regenerated_filtered (hi/ta rows: 5081, gate 0.45)
+  model        std->dialect reply   dialect->own dialect   dialect->wrong dialect   dialect->standard reply
+  production                0.9%                  81.9%                     2.5%                    15.6%
+  candidate                 1.0%                  84.3%                     2.2%                    13.5%
+  filtered                  0.9%                  84.1%                     2.2%                    13.6%

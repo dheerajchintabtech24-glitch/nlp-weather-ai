@@ -18,6 +18,7 @@ import argparse
 import json
 import time
 from collections import defaultdict
+from pathlib import Path
 
 import _bootstrap  # noqa: F401
 
@@ -33,12 +34,12 @@ from weather_nlp.nlu.metrics import nlu_report, slot_values
 from weather_nlp.nlu.predictor import RuleNLU, TransformerNLU, spans_from_tags
 
 
-def load_test(scope, langs, include_real=True):
+def load_test(scope, langs, include_real=True, dialect_dir=None):
     rows = []
     for lang in langs:
         rows += load_split(lang, "test")
         for d in DIALECTS[lang]:
-            p = dialect_path(lang, d, "test")
+            p = dialect_path(lang, d, "test", base=Path(dialect_dir)) if dialect_dir else dialect_path(lang, d, "test")
             if d != "standard" and p.exists():
                 rows += read_jsonl(p)
     if include_real and (PROCESSED / "dialect_real").exists():
@@ -143,9 +144,10 @@ def main():
     ap.add_argument("--normalize", action="store_true", help="add normalise-then-NLU conditions")
     ap.add_argument("--dialect-model", default=str(MODELS_DIR / "dialect_id" / "svm.joblib"))
     ap.add_argument("--tag", default="")
+    ap.add_argument("--dialect-dir", help="read the synthetic dialect test files from here instead of data/processed/dialect")
     args = ap.parse_args()
 
-    rows = load_test(args.scope, args.langs)
+    rows = load_test(args.scope, args.langs, dialect_dir=args.dialect_dir)
     print(f"{len(rows)} test utterances (scope={args.scope})")
     normalizer = LexiconNormalizer()
     dialect_id = DialectIdentifier.load(args.dialect_model) if args.normalize else None

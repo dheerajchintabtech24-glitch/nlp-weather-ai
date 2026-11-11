@@ -184,6 +184,40 @@ body {
   opacity: 0.9;
 }
 .lang-hi, .lang-ta, .lang-en { opacity: 0.95; }
+.dialect-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 0.55rem; }
+.dialect-pick span {
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-right: 0.15rem;
+}
+.dialect-pick button {
+  font: inherit;
+  font-size: 0.72rem;
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid #e4d2a8;
+  background: #fffaf0;
+  color: #8a5a12;
+  cursor: pointer;
+}
+.dialect-pick button:hover { border-color: #8a5a12; }
+.dialect-pick button.on { background: #8a5a12; border-color: #8a5a12; color: #fff; cursor: default; }
+.dialect-pick.busy button { opacity: 0.55; cursor: wait; }
+.rewrites { margin-top: 0.35rem; font-size: 0.72rem; line-height: 1.45; color: var(--muted); }
+.dscores { display: grid; gap: 0.22rem; margin-top: 0.6rem; }
+.dscores:empty { display: none; }
+.dscore {
+  display: grid;
+  grid-template-columns: 4.8rem 1fr 2.4rem;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.dscore i { display: block; height: 6px; min-width: 2px; border-radius: 999px; background: #c48c3e; }
+.dscore b { font-weight: 600; color: var(--ink); text-align: right; }
 .thinking { color: var(--muted); font-style: italic; }
 .process {
   display: flex;

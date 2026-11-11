@@ -1,8 +1,10 @@
 """Presentation UI for the weather NLP assistant.
 
-  python scripts/serve.py
-  python scripts/serve.py --nlu muril_dialect --port 7860
-  python scripts/serve.py --nlu rules --offline
+  python scripts/serve.py                                   # retrained MuRIL (muril_dialect_retrained)
+  python scripts/serve.py --nlu muril_dialect --port 7860   # original fine-tuned weights, if restored
+  python scripts/serve.py --nlu rules --offline             # rule baseline / rollback
+
+If the chosen model folder is missing or fails to load, the server falls back to the rule NLU.
 """
 
 from __future__ import annotations
@@ -10,7 +12,11 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
+import socket
+import sys
 import threading
+import time
 import webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -206,14 +212,18 @@ def load_metrics():
             "muril_dialect": {"jga": 83.2, "intent_acc": 97.0},
         },
     }
+    out["active"] = META.get("nlu")
     if dialect.exists():
         out["dialect_id"] = json.loads(dialect.read_text(encoding="utf-8"))
-    if nlu.exists():
-        rows = json.loads(nlu.read_text(encoding="utf-8")).get("results", {})
-        weather = {}
-        for name in ("rules", "muril_std", "muril_dialect"):
-            all_row = (rows.get(name) or {}).get("ALL")
-            if not all_row:
+    # The original benchmark reports first, then the retrained model's (*_retrained); a name already read wins.
+    weather = {}
+    for path in (nlu, REPORTS_DIR / "nlu_eval_weather_retrained.json"):
+        if not path.exists():
+            continue
+        rows = json.loads(path.read_text(encoding="utf-8")).get("results", {})
+        for name, block in rows.items():
+            all_row = (block or {}).get("ALL")
+            if "+" in name or not all_row or name in weather:
                 continue
             weather[name] = {
                 "intent_acc": _pct(all_row.get("intent_acc")),
@@ -221,28 +231,32 @@ def load_metrics():
                 "canon_f1": _pct(all_row.get("canon_f1")),
                 "frame_acc": _pct(all_row.get("frame_acc")),
             }
-        if weather:
-            out["weather"] = weather
-    if ctx.exists():
-        rows = json.loads(ctx.read_text(encoding="utf-8"))
+    if weather:
+        out["weather"] = weather
+    context = {}
+    for path in (ctx, REPORTS_DIR / "context_eval_retrained.json"):
+        if not path.exists():
+            continue
+        rows = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(rows, dict):
             rows = rows.get("results") or rows.get("systems") or rows
-        context = {}
-        if isinstance(rows, dict):
-            for name in ("rules", "muril_std", "muril_dialect"):
-                block = rows.get(name)
-                if isinstance(block, dict) and "ALL" in block:
-                    block = block["ALL"]
-                if not isinstance(block, dict):
-                    continue
-                context[name] = {
-                    "jga": _pct(block.get("jga")),
-                    "intent_acc": _pct(block.get("intent_acc")),
-                    "target_acc": _pct(block.get("target_acc")),
-                    "carry_acc": _pct(block.get("carry_acc")),
-                }
-        if context:
-            out["context"] = context
+        if not isinstance(rows, dict):
+            continue
+        for name, block in rows.items():
+            if "/" in name or name in context:
+                continue
+            if isinstance(block, dict) and "ALL" in block:
+                block = block["ALL"]
+            if not isinstance(block, dict):
+                continue
+            context[name] = {
+                "jga": _pct(block.get("jga")),
+                "intent_acc": _pct(block.get("intent_acc")),
+                "target_acc": _pct(block.get("target_acc")),
+                "carry_acc": _pct(block.get("carry_acc")),
+            }
+    if context:
+        out["context"] = context
     return out
 
 
@@ -251,7 +265,8 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(WEB_DIR), **kwargs)
 
     def log_message(self, fmt, *args):
-        if self.path.startswith("/api/"):
+        # The page polls /api/health every second while it waits; logging those would bury everything else.
+        if self.path.startswith("/api/") and not self.path.startswith("/api/health"):
             print(f"{self.command} {self.path} {fmt % args}")
 
     def _send(self, code, payload, mime="application/json; charset=utf-8"):
@@ -345,12 +360,24 @@ class Handler(SimpleHTTPRequestHandler):
                 if text in CANCELLED:
                     CANCELLED.discard(text)
                     return self._send(200, {"cancelled": True})
-                result = BOT.handle(text, reply_lang=reply_lang, here=here)
+                speech = body.get("speech") is True
+                choice = body.get("place_choice") if speech and isinstance(body.get("place_choice"), str) else None
+                result = BOT.handle(text, reply_lang=reply_lang, here=here, speech=speech, place_choice=choice)
                 if text in CANCELLED:
                     CANCELLED.discard(text)
                     BOT.context.undo_last(text)
                     return self._send(200, {"cancelled": True})
+            if result.get("speech_place"):
+                # Audit line: the transcript is untouched; only the place used for the lookup changed.
+                print(f"speech place: {json.dumps(_jsonable(result['speech_place']), ensure_ascii=False)}  transcript={text!r}")
             return self._send(200, pack(result))
+        if path == "/api/restyle":
+            body = self._read_json()
+            text = (body.get("text") or "").strip()
+            lang = body.get("lang") or ""
+            if not text or lang not in ("hi", "ta"):
+                return self._send(400, {"error": "need a Hindi or Tamil reply to restyle"})
+            return self._send(200, _jsonable(BOT.restyle(text, lang, body.get("dialect") or "standard")))
         if path == "/api/speak":
             body = self._read_json()
             text = (body.get("text") or "").strip()
@@ -375,21 +402,27 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 def build_bot(nlu_name: str, offline: bool, normalize: bool) -> WeatherAssistant:
+    requested, fallback = nlu_name, None
     nlu_dir = None if nlu_name == "rules" else MODELS_DIR / "nlu" / nlu_name
     if nlu_dir and not nlu_dir.exists():
-        print(f"(model {nlu_dir} not found; falling back to rules)")
+        fallback = f"model folder {nlu_dir} not found"
+        print(f"WARNING: {fallback}; falling back to rules")
         nlu_dir = None
         nlu_name = "rules"
     print(f"loading NLU={nlu_name}  offline={offline}  normalize={normalize}")
     try:
         bot = WeatherAssistant.from_dirs(nlu_dir, normalize=normalize, offline=offline)
     except Exception as e:
-        print(f"failed to load {nlu_name} ({e}); falling back to rules")
+        fallback = f"failed to load {nlu_name}: {e}"
+        print(f"WARNING: {fallback}; falling back to rules")
         nlu_dir, nlu_name = None, "rules"
         bot = WeatherAssistant.from_dirs(None, normalize=normalize, offline=offline)
     META.update(
         {
+            # /api/health: "nlu" is what is serving; "nlu_fallback" says why it differs from "nlu_requested".
             "nlu": bot.nlu.name if nlu_name == "rules" else nlu_name,
+            "nlu_requested": requested,
+            "nlu_fallback": fallback,
             "dialect_id": bool(bot.dialect_id),
             "offline": offline,
             "normalize": normalize,
@@ -418,30 +451,86 @@ def load_asr(preferred: str):
     META["asr"] = False
 
 
+class Server(ThreadingHTTPServer):
+    """One server per port. On Windows, SO_REUSEADDR lets a second process bind a port that is already
+    listening, so two servers would silently share it; bind exclusively there instead, so a second start
+    fails with WinError 10048. Elsewhere keep SO_REUSEADDR for fast restarts."""
+
+    allow_reuse_address = os.name != "nt"
+
+    def server_bind(self):
+        if os.name == "nt":
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+class _Tee:
+    """Console output is unchanged; each line is also appended, timestamped, to the log file."""
+
+    _lock = threading.Lock()
+
+    def __init__(self, console, log):
+        self.console, self.log, self._line_start = console, log, True
+
+    def write(self, s):
+        with self._lock:
+            self.console.write(s)
+            for part in s.splitlines(keepends=True):
+                if self._line_start:
+                    self.log.write(time.strftime("%Y-%m-%d %H:%M:%S  "))
+                self.log.write(part)
+                self._line_start = part.endswith("\n")
+            self.log.flush()
+        return len(s)
+
+    def flush(self):
+        self.console.flush()
+        self.log.flush()
+
+    def __getattr__(self, name):
+        return getattr(self.console, name)
+
+
 def main():
     global BOT
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--nlu", default="muril_dialect")
+    ap.add_argument("--nlu", default="muril_dialect_retrained", help="model folder under models/nlu, or 'rules'")
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--normalize", action="store_true")
     ap.add_argument("--asr", default="openai/whisper-small", help="Whisper model id")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=7860)
     ap.add_argument("--open", action=argparse.BooleanOptionalAction, default=True)
+    ap.add_argument("--log-file", type=Path, help="also append all console output, timestamped, to this file")
     args = ap.parse_args()
+    if args.log_file:
+        args.log_file.parent.mkdir(parents=True, exist_ok=True)
+        log = open(args.log_file, "a", encoding="utf-8")
+        sys.stdout, sys.stderr = _Tee(sys.stdout, log), _Tee(sys.stderr, log)
     if not WEB_DIR.exists():
         raise SystemExit(f"missing frontend directory: {WEB_DIR}")
+    url = f"http://{args.host}:{args.port}"
+
+    # Bind before loading the model, so a busy port fails in seconds instead of after a 1 GB load.
+    try:
+        httpd = Server((args.host, args.port), Handler)
+    except OSError as e:
+        print(f"ERROR: cannot listen on {url}: {e}")
+        print("Another server (or program) is already using this port. Stop it, or start with --port <other>.")
+        raise SystemExit(2)
 
     def load():
         global BOT
         BOT = build_bot(args.nlu, args.offline, args.normalize)
-        print("model ready")
+        state = f"FALLBACK to rules: {META['nlu_fallback']}" if META.get("nlu_fallback") else "no fallback"
+        print(
+            f"READY  {url}  NLU={META['nlu']} (requested {META['nlu_requested']}, {state})  "
+            f"dialect ID={'on' if META['dialect_id'] else 'off'}  weather={'mock' if args.offline else 'Open-Meteo'}"
+        )
         load_asr(args.asr)
 
+    print(f"NLP Weather AI  ->  {url}  (loading NLU '{args.nlu}'; /api/health says ok once ready)")
     threading.Thread(target=load, daemon=True).start()
-    httpd = ThreadingHTTPServer((args.host, args.port), Handler)
-    url = f"http://{args.host}:{args.port}"
-    print(f"NLP Weather AI  →  {url}")
     if args.open:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     try:
