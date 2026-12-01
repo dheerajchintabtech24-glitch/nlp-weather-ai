@@ -41,6 +41,14 @@ _TAMIL_RULES = [
     ("யில்", ""),
     ("வில்", ""),
     ("ில்", PULLI),
+    # Colloquial spellings of the same locative: final pulli dropped (மதுரையில), or -ே added (நெல்லையிலே).
+    ("யிலே", ""),
+    ("விலே", ""),
+    ("ிலே", PULLI),
+    ("யில", ""),
+    ("வில", ""),
+    ("ில", PULLI),
+    ("லே", ""),
     ("யின்", ""),
     ("வின்", ""),
     ("ின்", PULLI),
@@ -54,7 +62,9 @@ _TAMIL_RULES = [
     ("ை", PULLI),
     ("ா", ""),
 ]
-_AMBIGUOUS_TAMIL = {"ை", "ா", "ல"}
+# Lookup-only analyses (tried against the gazetteer, never applied by the single-best tamil_stem): they also
+# end ordinary words (வெயில, மயிலே).
+_AMBIGUOUS_TAMIL = {"ை", "ா", "ல", "யிலே", "விலே", "ிலே", "யில", "வில", "ில", "லே"}
 
 _HINDI_SUFFIXES = sorted(
     """ाएंगी ाएंगे ाऊंगी ाऊंगा ाइयाँ ाइयों ाइयां

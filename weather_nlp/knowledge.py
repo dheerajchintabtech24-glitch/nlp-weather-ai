@@ -53,11 +53,11 @@ class FormMatcher:
     entry; other forms must match exactly after folding.
     """
 
-    def __init__(self, entries):
-        # entries: list of (form_tokens, value, lang)
+    def __init__(self, entries, tamil_prefix: bool = True):
+        # entries: list of (form_tokens, value, lang); tamil_prefix=False matches every form as whole tokens
         entries = sorted(entries, key=lambda e: (-len(e[0]), -len("".join(e[0]))))
         self.entries = [
-            (tuple(fold(t) for t in form), tuple(token_script(t) == "ta" for t in form), value, lang)
+            (tuple(fold(t) for t in form), tuple(tamil_prefix and token_script(t) == "ta" for t in form), value, lang)
             for form, value, lang in entries
         ]
 
@@ -199,6 +199,9 @@ class CanonicalLexicon:
         self.descriptor = self._matcher("descriptor")
         self.home = FormMatcher(
             [(tokenize(f), "home", lang) for lang, forms in self.raw["home"].items() for f in forms]
+        )
+        self.context = FormMatcher(
+            [(tokenize(f), "context", lang) for lang, forms in self.raw["context"].items() for f in forms], tamil_prefix=False
         )
         self.followup = FormMatcher(
             [(tokenize(f), "followup", lang) for lang, forms in self.raw["followup_markers"].items() for f in forms]

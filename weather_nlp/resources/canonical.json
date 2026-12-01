@@ -2,9 +2,10 @@
   "note": "Surface form -> language-independent value. Tamil forms are matched as token prefixes (agglutination); Hindi and English forms are matched exactly after folding. Dialect forms are included so the state stays language- and dialect-independent.",
   "date": [
     {"value": {"current": true}, "en": ["now", "currently", "current", "right now", "at the moment"], "hi": ["अभी", "अब", "वर्तमान", "इस समय", "फिलहाल", "अबहीं", "इब"], "ta": ["இப்போது", "தற்போது", "தற்போதைய", "இப்போ", "இப்ப", "இந்த நேரத்தில்"]},
-    {"value": {"offset": 2}, "en": ["day after tomorrow"], "hi": ["परसों", "परसो"], "ta": ["நாளை மறுநாள்", "நாளைக்கு மறுநாள்", "நாளன்னைக்கு"]},
-    {"value": {"offset": 0}, "en": ["today", "today's", "tonight"], "hi": ["आज"], "ta": ["இன்று", "இன்றைய", "இன்றைக்கு", "இன்னைக்கு", "இன்னிக்கு", "இன்றிரவு"]},
-    {"value": {"offset": 1}, "en": ["tomorrow", "tomorrow's"], "hi": ["कल", "काल्ह", "काल"], "ta": ["நாளை", "நாளைய", "நாளைக்கு"]},
+    {"value": {"offset": 2}, "en": ["day after tomorrow"], "hi": ["परसों", "परसो", "parso", "parson", "parsoon"], "ta": ["நாளை மறுநாள்", "நாளைக்கு மறுநாள்", "நாளன்னைக்கு", "naalai marunaal", "nalai marunal"]},
+    {"value": {"after": 1}, "en": ["the day after", "day after", "the next day", "next day", "the following day", "following day"], "hi": ["उसके अगले दिन", "अगले दिन", "उसके बाद वाले दिन", "agle din", "uske agle din"], "ta": ["அடுத்த நாள்", "மறுநாள்", "adutha naal", "marunaal"]},
+    {"value": {"offset": 0}, "en": ["today", "today's", "tonight"], "hi": ["आज", "aaj", "aj"], "ta": ["இன்று", "இன்றைய", "இன்றைக்கு", "இன்னைக்கு", "இன்னிக்கு", "இன்றிரவு", "innaiku", "innaikku", "inniku", "innikku", "innikki", "indru"]},
+    {"value": {"offset": 1}, "en": ["tomorrow", "tomorrow's"], "hi": ["कल", "काल्ह", "काल", "kal", "kaal"], "ta": ["நாளை", "நாளைய", "நாளைக்கு", "naalai", "nalai", "naalaiku", "naalaikku", "nalaiku", "nalaikku"]},
     {"value": {"offset": -1}, "en": ["yesterday"], "hi": [], "ta": ["நேற்று", "நேத்து"]},
     {"value": {"range": [7, 13]}, "en": ["next week"], "hi": ["अगले सप्ताह", "अगले हफ्ते", "अगला सप्ताह", "अगला हफ्ता"], "ta": ["அடுத்த வாரம்", "அடுத்த வார"]},
     {"value": {"weekend": true}, "en": ["weekend", "this weekend"], "hi": ["सप्ताहांत", "वीकेंड"], "ta": ["வார இறுதி"]},
@@ -19,7 +20,7 @@
     {"value": {"weekday": 6}, "en": ["sunday"], "hi": ["रविवार", "इतवार"], "ta": ["ஞாயிறு", "ஞாயிற்று"]}
   ],
   "past_markers": {
-    "hi": ["था", "थी", "थे", "हुई", "हुआ", "गया", "गई", "रहल", "रहे थे"],
+    "hi": ["था", "थी", "थे", "हुई", "हुआ", "गया", "गई", "रहल", "रहे थे", "tha", "thi", "hua", "hui", "gaya", "gayi"],
     "en": ["was", "were", "did"],
     "ta": []
   },
@@ -30,25 +31,35 @@
     {"value": "evening", "en": ["evening", "sunset"], "hi": ["शाम", "साँझ", "सूर्यास्त"], "ta": ["மாலை", "சாயங்காலம்", "சாயந்திரம்", "சூரிய அஸ்தமன"]}
   ],
   "descriptor": [
-    {"value": "temperature", "en": ["temperature", "temperatures", "degrees", "degree"], "hi": ["तापमान", "डिग्री"], "ta": ["வெப்பநிலை", "டிகிரி"]},
+    {"value": "temperature", "en": ["temperature", "temperatures", "degrees", "degree", "temp", "temps"], "hi": ["तापमान", "डिग्री", "tapmaan", "taapmaan", "tapman"], "ta": ["வெப்பநிலை", "டிகிரி", "veppanilai"]},
     {"value": "fog", "en": ["fog", "foggy", "mist", "misty", "haze"], "hi": ["कोहरा", "धुंध", "कुहासा"], "ta": ["மூடுபனி", "பனிமூட்டம்"]},
     {"value": "snow", "en": ["snow", "snowing", "snowfall", "snowy"], "hi": ["बर्फ", "बर्फबारी", "हिमपात"], "ta": ["பனி"]},
-    {"value": "rain", "en": ["rain", "raining", "rainy", "rains", "shower", "showers", "drizzle", "umbrella", "raincoat", "wet", "storm", "thunderstorm"], "hi": ["बारिश", "वर्षा", "बरसात", "बरखा", "पानी", "मींह", "मेह", "छाता", "छाते", "रेनकोट", "बूंदाबांदी", "पाऊस", "तूफान", "फुहार", "रिमझिम", "छत्री"], "ta": ["மழை", "குடை", "தூறல்", "சாரல்", "ரெயின்கோட்", "புயல்"]},
-    {"value": "cold", "en": ["cold", "chilly", "freezing", "jacket", "coat", "sweater", "cool"], "hi": ["ठंड", "ठंडा", "ठंडी", "ठंढा", "सर्दी", "जाड़", "जाड्डा", "जैकेट", "कोट", "स्वेटर", "शीत"], "ta": ["குளிர", "குளிரு", "ஜில்", "ஜாக்கெட்", "கோட்", "ஸ்வெட்டர்", "மேல்சட்டை"]},
-    {"value": "hot", "en": ["hot", "warm", "heat", "scorching", "humid"], "hi": ["गर्म", "गर्मी", "गरमी", "लू", "उमस"], "ta": ["சூடு", "சூடா", "சூடாக", "வெப்பம", "கொளுத்து", "வெதுவெதுப்ப", "புழுக்கம்"]},
-    {"value": "sunny", "en": ["sunny", "sun", "sunshine", "sunscreen", "clear"], "hi": ["धूप", "घाम", "सनस्क्रीन", "साफ"], "ta": ["வெயில", "சன்ஸ்கிரீன்", "சூரிய"]},
+    {"value": "rain", "en": ["rain", "raining", "rainy", "rains", "shower", "showers", "drizzle", "umbrella", "raincoat", "wet", "storm", "thunderstorm"], "hi": ["बारिश", "वर्षा", "बरसात", "बरखा", "पानी", "मींह", "मेह", "छाता", "छाते", "रेनकोट", "बूंदाबांदी", "पाऊस", "तूफान", "फुहार", "रिमझिम", "छत्री", "baarish", "barish", "barsaat", "barsat"], "ta": ["மழை", "குடை", "தூறல்", "சாரல்", "ரெயின்கோட்", "புயல்", "mazhai", "mazhaiya", "mazhaya", "mazha"]},
+    {"value": "cold", "en": ["cold", "chilly", "freezing", "jacket", "coat", "sweater", "cool"], "hi": ["ठंड", "ठंडा", "ठंडी", "ठंढा", "सर्दी", "जाड़", "जाड्डा", "जैकेट", "कोट", "स्वेटर", "शीत", "thand", "thandi", "thanda", "thandak", "sardi"], "ta": ["குளிர", "குளிரு", "ஜில்", "ஜாக்கெட்", "கோட்", "ஸ்வெட்டர்", "மேல்சட்டை", "kulir", "kulira", "kuliru"]},
+    {"value": "hot", "en": ["hot", "warm", "heat", "scorching", "humid"], "hi": ["गर्म", "गर्मी", "गरमी", "लू", "उमस", "garmi", "garam"], "ta": ["சூடு", "சூடா", "சூடாக", "வெப்பம", "கொளுத்து", "வெதுவெதுப்ப", "புழுக்கம்", "soodu"]},
+    {"value": "sunny", "en": ["sunny", "sun", "sunshine", "sunscreen", "clear"], "hi": ["धूप", "घाम", "सनस्क्रीन", "साफ", "dhoop", "dhup"], "ta": ["வெயில", "சன்ஸ்கிரீன்", "சூரிய", "veyil", "veyyil"]},
     {"value": "cloudy", "en": ["cloudy", "clouds", "cloud", "overcast"], "hi": ["बादल", "बदरी", "बादर", "बादळ"], "ta": ["மேக", "மப்பு", "மந்தாரம்"]},
     {"value": "wind", "en": ["wind", "windy", "breeze", "breezy"], "hi": ["हवा", "बयार", "आंधी"], "ta": ["காற்று", "காத்து"]},
     {"value": "humidity", "en": ["humidity", "muggy"], "hi": ["नमी"], "ta": ["ஈரப்பதம்"]}
   ],
   "home": {
-    "en": ["home", "here", "my city", "my location", "my area", "outside"],
-    "hi": ["घर", "यहाँ", "यहां", "इहाँ", "उरै", "मेरे शहर", "शहर", "गृहनगर", "बाहर"],
-    "ta": ["வீட்", "வீடு", "இங்கே", "இங்க", "நம்ம ஊர்", "ஊர்", "வெளியே", "வெளிய"]
+    "en": ["home", "my location", "my area", "outside"],
+    "hi": ["घर", "गृहनगर", "बाहर"],
+    "ta": ["வீட்", "வீடு", "வெளியே", "வெளிய"]
+  },
+  "context_note": "Words for the city the conversation is already about. Matched as whole tokens in every script (no Tamil prefix match: இங்க must not match இங்கிலாந்து), so colloquial endings are listed. English bare 'there' is left out: in weather questions it is mostly existential ('is there any rain').",
+  "context": {
+    "en": ["here", "over there", "my city", "my town", "that city", "same city", "the same city", "same place", "the same place"],
+    "hi": ["यहाँ", "यहां", "इहाँ", "उरै", "वहाँ", "वहां", "वहा", "उहाँ", "उहां", "शहर", "मेरे शहर", "अपने शहर", "मेरा शहर", "उसी शहर", "उस शहर", "मेरे यहाँ", "मेरे यहां", "अपने यहाँ", "अपने यहां"],
+    "ta": ["இங்கே", "இங்க", "இங்கு", "அங்கே", "அங்க", "அங்கு", "அங்கேயும்", "இங்கேயும்",
+           "நம்ம ஊர்", "நம்ம ஊர்ல", "நம்ம ஊருல", "நம்ம ஊரில்", "நம்ம ஊரில", "நம்ம ஊரு", "நம்ம ஊருக்கு",
+           "எங்க ஊர்", "எங்க ஊர்ல", "எங்க ஊரில்", "என் ஊர்", "என் ஊர்ல", "என் ஊரில்", "என் ஊரில",
+           "எனது ஊர்", "எனது ஊரில்", "அதே ஊர்", "அதே ஊர்ல", "அதே ஊரில்", "அதே ஊரில", "அந்த ஊர்", "அந்த ஊர்ல", "அந்த ஊரில்",
+           "ஊர்ல", "ஊரில்"]
   },
   "followup_markers": {
     "en": ["and", "what about", "how about", "also", "then"],
-    "hi": ["और", "फिर", "तो", "आ", "अउर", "अर"],
-    "ta": ["அப்போ", "அப்ப", "அப்புறம்", "சரி", "பற்றி", "மற்றும்"]
+    "hi": ["और", "फिर", "तो", "आ", "अउर", "अर", "aur", "phir", "toh"],
+    "ta": ["அப்போ", "அப்ப", "அப்புறம்", "சரி", "பற்றி", "மற்றும்", "appo", "apo", "appuram"]
   }
 }

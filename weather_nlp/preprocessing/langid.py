@@ -8,20 +8,21 @@ _RANGES = {
     "ta": (0x0B80, 0x0BFF),
 }
 
-# Latin-script weather / everyday cues when Whisper or the user types romanized Indic.
+# Latin-script weather / everyday cues when Whisper or the user types romanized Indic. City names are
+# deliberately absent: they are the same word in every language, so "What about Delhi?" is English.
 _ROMAN_HI = {
     "mausam", "mosam", "mausum", "baarish", "barish", "barkha", "barsaat", "barsat",
-    "garmi", "sardi", "thandi", "thanda", "garam", "aaj", "kal", "parso", "parson",
-    "kaisa", "kesa", "kaisi", "kesi", "kaise", "kese", "kya", "kyun", "kyu",
+    "garmi", "sardi", "thand", "thandi", "thanda", "garam", "tapmaan", "aaj", "aj", "kal", "kaal",
+    "parso", "parson", "parsoon",
+    "kaisa", "kesa", "kaisi", "kesi", "kaise", "kese", "kya", "kyun", "kyu", "aur",
     "hai", "hain", "ho", "hoga", "hogi", "mein", "me", "mujhe", "batao", "bataao",
-    "dilli", "delhi", "mumbai", "bengaluru", "bangalore", "chennai", "kolkata",
     "nahi", "nahin", "bahut", "abhi", "yahan", "wahan", "kitna", "kitni",
     "hindustan", "bharat", "rooh", "hawa", "dhup", "dhoop", "andhera",
 }
 _ROMAN_TA = {
-    "mazhai", "malai", "vanilai", "vela", "epdi", "eppadi", "enna", "irukku", "irukka",
-    "naalaiku", "naalai", "inniku", "innikki", "ippo", "romba", "konjam",
-    "chennai", "kovai", "madurai", "nellai", "coimbatore", "bangalore", "bengaluru",
+    "mazhai", "mazhaiya", "malai", "vanilai", "veyil", "kulir", "vela", "epdi", "eppadi", "enna",
+    "irukku", "irukka", "varuma", "la", "naalaiku", "naalaikku", "naalai", "nalai", "nalaiku",
+    "innaiku", "inniku", "innikki", "ippo", "appo", "romba", "konjam",
     "sollu", "theriyum", "illai", "vendum", "venum",
 }
 

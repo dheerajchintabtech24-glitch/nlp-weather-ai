@@ -11,7 +11,23 @@ from dataclasses import dataclass, field
 
 from ..config import WEATHER_INTENT
 from ..knowledge import canonical_lexicon
-from .canonicalize import SLOT_KEYS
+from ..preprocessing import fold, tokenize
+from .canonicalize import CONTEXT, HOME, SLOT_KEYS
+
+# Words that may sit next to a place reference without adding content ("मेरे शहर में?", "in my city?").
+_POSTPOSITIONS = {fold(w) for w in "में मे का की के पर भी तो mein me ka ki ke bhi in at for of the too also தான்".split()}
+
+
+def _day_after(date, days):
+    """'The day after' counts from the date the conversation was on (today when it had none)."""
+    date = date or {}
+    if "weekday" in date:
+        return {"weekday": (date["weekday"] + days) % 7}
+    if date.get("weekend"):
+        return {"weekday": (6 + days) % 7}  # the day after the weekend is Monday
+    if "range" in date:
+        return {"offset": date["range"][1] + days}
+    return {"offset": date.get("offset", 0) + days}
 
 
 @dataclass
@@ -63,6 +79,11 @@ class ContextManager:
         """A place the gazetteer or geocoder actually named. A bare surface is not enough."""
         return bool(place) and bool(place.get("canonical"))
 
+    @classmethod
+    def _is_city(cls, place) -> bool:
+        """A named place, not a reference ('home', 'my city') still waiting to be resolved."""
+        return cls._resolved(place) and place["canonical"] not in (HOME, CONTEXT)
+
     def undo_last(self, text=None) -> bool:
         """Drop the last turn if it matches `text` (or is the only candidate) and restore slots."""
         if not self.state.turns:
@@ -90,6 +111,17 @@ class ContextManager:
                 break
         return True
 
+    @staticmethod
+    def _only_reference(tokens, place) -> bool:
+        """The turn is a reference to the conversation's city and nothing else but a postposition."""
+        if (place or {}).get("canonical") != CONTEXT:
+            return False
+        rest = [fold(t) for t in tokens]
+        for t in tokenize(place.get("surface") or ""):
+            if fold(t) in rest:
+                rest.remove(fold(t))
+        return all(t in _POSTPOSITIONS for t in rest)
+
     def _has_marker(self, tokens):
         return any(a <= 1 for a, _, _, _ in self.lex.followup.find(tokens)) or any(
             t.startswith("பற்றி") for t in tokens
@@ -98,14 +130,23 @@ class ContextManager:
     def update(self, text, tokens, lang, nlu, frame, dialect="standard"):
         new = {k: frame.get(k) for k in SLOT_KEYS if frame.get(k) is not None}
         prev = self.state.intent if self.carry_over else None
-        marker = self._has_marker(tokens)
+        # A misread turn ("And the day after?" -> datetime_query) does not end the weather conversation:
+        # once there has been a weather turn, follow-ups continue it, not the intent the NLU guessed last.
+        if prev and any(t.intent == WEATHER_INTENT for t in self.state.turns):
+            prev = WEATHER_INTENT
+        # "The day after", or a turn that is only "मेरे शहर में?" / "நம்ம ஊர்ல?", means something only relative to
+        # an earlier turn, so it marks a follow-up too.
+        marker = self._has_marker(tokens) or "after" in (new.get("date") or {}) or self._only_reference(tokens, new.get("place"))
+        # A reference to the conversation's city adds nothing new, so on its own it does not make
+        # "वहाँ कौन है?" or "is anyone there?" a weather follow-up.
+        informative = {k: v for k, v in new.items() if not (k == "place" and v.get("canonical") == CONTEXT)}
 
         if prev and nlu["intent"] == prev:
             mode = "continue"
-        elif prev and new and (
-            marker
-            or nlu["intent_conf"] < self.followup_conf
-            or (len(tokens) <= self.short_len and nlu["intent_conf"] < self.short_conf)
+        elif prev and (
+            marker  # "and ...", "what about ...", "और ...", "அப்போ ...": a follow-up even with no slot the canonicaliser read
+            or (informative and nlu["intent_conf"] < self.followup_conf)
+            or (informative and len(tokens) <= self.short_len and nlu["intent_conf"] < self.short_conf)
         ):
             mode = "followup"
         else:
@@ -113,16 +154,26 @@ class ContextManager:
 
         if mode in ("continue", "followup"):
             intent = prev
-            slots = copy.deepcopy(self.state.slots)
-            slots.update(new)
+            before = self.last_weather_slots if prev == WEATHER_INTENT else self.state.slots
         else:
             intent = nlu["intent"]
-            slots = dict.fromkeys(SLOT_KEYS)
-            slots.update(new)
-            if self.carry_over and intent == WEATHER_INTENT and slots.get("place") is None:
-                fallback = self.resolved_place if self._resolved(self.resolved_place) else self.last_weather_slots.get("place")
-                if self._resolved(fallback):
-                    slots["place"] = copy.deepcopy(fallback)
+            before = dict.fromkeys(SLOT_KEYS)
+        slots = copy.deepcopy(before)
+        slots.update(new)
+        if "after" in (slots.get("date") or {}):
+            slots["date"] = _day_after(before.get("date"), slots["date"]["after"])
+        if (slots.get("place") or {}).get("canonical") == CONTEXT:
+            # "my city", "वहाँ", "நம்ம ஊர்ல": the city this conversation is on. With none yet, a reference the NLU
+            # tagged as the place is the user's own place, like "home"; one only spotted in the sentence ("get the
+            # forecast here") leaves the place as it was. Either way the assistant then uses the browser location
+            # or asks which city.
+            city = before.get("place") if self._is_city(before.get("place")) else self.resolved_place
+            if self._is_city(city):
+                slots["place"] = copy.deepcopy(city)
+            elif (frame.get("_sources") or {}).get("place") == "nlu":
+                slots["place"] = {**slots["place"], "canonical": HOME}
+            else:
+                slots["place"] = copy.deepcopy(before.get("place"))
 
         self.state.intent, self.state.slots = intent, slots
         if intent == WEATHER_INTENT:

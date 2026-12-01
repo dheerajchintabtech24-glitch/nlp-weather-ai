@@ -470,8 +470,31 @@ everything the code uses) is [REFERENCES.md](REFERENCES.md).
 - `muril_dialect_retrained` was trained on the original dialect rewrites, so words added later to the
   expanded lexicons are unseen: on the deployed split Chennai rewrites (வெதர், சான்ஸ், கீது …) drop to
   frame acc 54.5. Retraining on `data/processed/dialect` would fix that but changes the benchmark data.
-- Romanized Hindi/Tamil date words ("kal", "naalai") are not in the canonical lexicon, so they are
-  carried from context instead of read (rules and MuRIL alike).
+- Romanised Hindi and Tanglish are read by lexicon, not by the model: dates (aaj, kal, parso, innaiku,
+  naalai, naalaiku …), weather words (barish, garmi, thand, tapmaan, mazhai, veyil, kulir, temp) and
+  follow-up words (aur, appo) are listed in `resources/canonical.json`; other spellings are not
+  recognised. Romanised "kal" follows the same tense rule as कल ("kal barish hui thi" is yesterday).
+- Location: a weather question with no city, or about "home", uses the browser's location when the page
+  shares it; otherwise the assistant asks which city (`ask_place`). It never answers for a default city.
+  Only a trip with no known start city still measures from Bengaluru.
+- Follow-ups: MuRIL labels about half of short follow-ups as another intent (datetime, qa …). Once the
+  conversation has had a weather turn, a turn led by a follow-up word ("and", "what about", "और",
+  "அப்போ") continues it even when no slot is read, and a misread turn does not end it.
+- Dates: a date span the model cuts short is widened to the longest lexicon phrase it sits in ("day after
+  [tomorrow]" is +2). "The day after" / "अगले दिन" / "மறுநாள்" count from the conversation's previous date
+  (today when there was none), so repeating it moves one more day.
+- Places: colloquial Tamil locatives without the final ் or with -ே (மதுரையில, கோவையில, நெல்லையிலே) match
+  the gazetteer; these analyses are lookup-only, so they never turn an ordinary word into a city.
+- Language ID ignores city names, so "What about Delhi?" is answered in English.
+- Place references: "my city", "here", "मेरे शहर में", "वहाँ", "उसी शहर", "நம்ம ஊர்ல", "அங்கே", "அதே ஊரில்" (list in
+  `resources/canonical.json` → `context`) mean the city the conversation is already on, in any language. With no
+  city yet they work like "home": the browser location, else the assistant asks which city. They are matched as
+  whole words (இங்க is not இங்கிலாந்து) and are checked before a city lookup, so MuRIL tagging only "நம்ம" no longer
+  becomes an unknown city. A reference alone does not make "वहाँ कौन है?" a weather question; English bare
+  "there" is not a reference ("is there any rain"). Known gap: MuRIL labels "I am here" weather_query, so it gets
+  a forecast.
+- `tests/test_followups_muril.py` covers all of this: unit tests always run, the multi-turn MuRIL
+  conversations are skipped (with a reason) when the git-ignored weights are absent.
 - Model requirements: ~950 MB per MuRIL model on disk, ~1.3 GB RAM to serve, ~3.5 GB RAM to train on
   CPU; the base checkpoint download is ~953 MB.
 - Unknown places: an extracted place the gazetteer does not know goes to Open-Meteo's geocoder, which

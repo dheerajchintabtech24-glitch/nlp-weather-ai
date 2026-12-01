@@ -10,6 +10,7 @@ from pathlib import Path
 from .config import DEFAULT_LOCATION, DIALECTS, MODELS_DIR, WEATHER_INTENT
 from .dialect.identifier import DialectIdentifier
 from .dialogue import Canonicalizer, ContextManager
+from .dialogue.canonicalize import HOME
 from .dialogue.state import Turn
 from .nlg import Responder
 from .nlu.predictor import RuleNLU, TransformerNLU
@@ -81,13 +82,6 @@ class WeatherAssistant:
             i["score"] = i["score"] / total
         items.sort(key=lambda x: -x["score"])
         return items
-
-    def _locate(self, slot: dict) -> dict:
-        if slot.get("lat") is not None and slot.get("lon") is not None:
-            name = slot.get("canonical") or "your location"
-            names = slot.get("names") or {"en": name, "hi": "आपकी जगह", "ta": "உங்கள் இடம்"}
-            return {"canonical": name, "lat": slot["lat"], "lon": slot["lon"], "names": names, "surface": slot.get("surface") or name}
-        return self.weather.resolve_place(slot)
 
     def _here(self, here) -> dict:
         if not here or here.get("lat") is None or here.get("lon") is None:
@@ -222,7 +216,7 @@ class WeatherAssistant:
 
         if kind == "set_origin":
             try:
-                placed = self._locate(origin_mention)
+                placed = self.weather.resolve_place(origin_mention)
             except WeatherError as e:
                 result = {"status": "error", "error": e.kind, "detail": e.detail}
                 state = self.context.state.snapshot()
@@ -261,7 +255,7 @@ class WeatherAssistant:
                 result = {"status": "error", "error": "need_place", "detail": ""}
             else:
                 try:
-                    origin = self._locate(origin_slot)
+                    origin = self.weather.resolve_place(origin_slot)
                     forecast = self.weather.query({**state["slots"], "place": dest_slot})
                     dest = forecast["place"]
                     if origin.get("canonical") and origin["canonical"] == dest.get("canonical"):
@@ -274,7 +268,7 @@ class WeatherAssistant:
                     state = self.context.state.snapshot()
                 except WeatherError as e:
                     result = {"status": "error", "error": e.kind, "detail": e.detail}
-                    if e.kind == "place_not_found":
+                    if e.kind in ("place_not_found", "ask_place"):
                         self.context.drop_failed_place()
                         state = self.context.state.snapshot()
             shown = {**nlu, "intent": "travel_time", "intent_conf": 0.9}
@@ -290,11 +284,17 @@ class WeatherAssistant:
             self.context.drop_failed_place()
             state = self.context.state.snapshot()
         else:
+            place = state["slots"].get("place")
+            spot = self._here(here)
+            if spot and (place is None or place.get("canonical") == HOME):
+                # No city named, or "home" ("my city" with no city yet ends up here too): the browser's location
+                # answers it (otherwise the tool asks which city).
+                state = {**state, "slots": {**state["slots"], "place": spot}}
             result = self.router.route(state) if state["intent"] == WEATHER_INTENT else {"status": "unsupported"}
         if result.get("status") == "ok" and (result.get("payload") or {}).get("place"):
             self.context.remember_place(result["payload"]["place"])
             state = self.context.state.snapshot()
-        elif result.get("error") == "place_not_found":
+        elif result.get("error") in ("place_not_found", "ask_place"):
             self.context.drop_failed_place()
             state = self.context.state.snapshot()
         note = "Open-Meteo forecast for the canonical place." if result.get("status") == "ok" else result.get("error") or result.get("status")

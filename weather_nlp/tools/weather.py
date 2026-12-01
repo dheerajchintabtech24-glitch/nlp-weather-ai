@@ -7,7 +7,7 @@ import time
 
 import requests
 
-from ..config import CACHE_DIR, DEFAULT_LOCATION, FORECAST_DAYS
+from ..config import CACHE_DIR, FORECAST_DAYS
 from ..dialogue.canonicalize import HOME
 from ..knowledge import gazetteer
 from ..preprocessing import tamil_stem_candidates, token_script, tokenize
@@ -25,9 +25,8 @@ class WeatherError(Exception):
 
 
 class WeatherTool:
-    def __init__(self, offline: bool = False, default_location: str = DEFAULT_LOCATION, timeout: float = 10.0):
+    def __init__(self, offline: bool = False, timeout: float = 10.0):
         self.offline = offline
-        self.default_location = default_location
         self.timeout = timeout
         self.gaz = gazetteer()
         self._forecasts = {}
@@ -36,11 +35,18 @@ class WeatherTool:
 
     # ---------- places ----------
     def resolve_place(self, place):
-        canon = self.default_location if place is None or place.get("canonical") == HOME else place.get("canonical")
+        # No city, or "home" with no browser location: ask which city rather than guess one.
+        if place is None or place.get("canonical") == HOME:
+            raise WeatherError("ask_place", (place or {}).get("surface"))
+        canon = place.get("canonical")
         if canon and self.gaz.coords(canon):
             lat, lon = self.gaz.coords(canon)
             names = {l: self.gaz.display(canon, l) for l in ("en", "hi", "ta")}
             return {"canonical": canon, "lat": lat, "lon": lon, "names": names}
+        if place.get("lat") is not None and place.get("lon") is not None:  # browser location, or a place resolved earlier
+            name = canon or "your location"
+            names = place.get("names") or {"en": name, "hi": "आपकी जगह", "ta": "உங்கள் இடம்"}
+            return {"canonical": name, "lat": place["lat"], "lon": place["lon"], "names": names, "surface": place.get("surface") or name}
         return self._geocode(place["surface"])
 
     def _geocode(self, surface):
