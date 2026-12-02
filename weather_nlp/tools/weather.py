@@ -91,9 +91,9 @@ class WeatherTool:
         params = {
             "latitude": lat,
             "longitude": lon,
-            "current": "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,precipitation",
-            "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max",
-            "hourly": "temperature_2m,precipitation_probability,weather_code",
+            "current": "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,precipitation,apparent_temperature,is_day",
+            "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,sunrise,sunset,uv_index_max",
+            "hourly": "temperature_2m,precipitation_probability,weather_code,is_day",
             "timezone": "auto",
             "forecast_days": FORECAST_DAYS,
             "past_days": 1,
@@ -112,8 +112,11 @@ class WeatherTool:
         today = dt.date.today()
         days = [today + dt.timedelta(days=i) for i in range(-1, FORECAST_DAYS)]
         codes = [0, 2, 3, 61, 80, 95, 1, 63]
-        daily = {"time": [], "weather_code": [], "temperature_2m_max": [], "temperature_2m_min": [], "precipitation_probability_max": [], "precipitation_sum": [], "wind_speed_10m_max": []}
-        hourly = {"time": [], "temperature_2m": [], "precipitation_probability": [], "weather_code": []}
+        daily = {
+            "time": [], "weather_code": [], "temperature_2m_max": [], "temperature_2m_min": [], "precipitation_probability_max": [],
+            "precipitation_sum": [], "wind_speed_10m_max": [], "sunrise": [], "sunset": [], "uv_index_max": [],
+        }
+        hourly = {"time": [], "temperature_2m": [], "precipitation_probability": [], "weather_code": [], "is_day": []}
         for i, d in enumerate(days):
             s = (seed >> (i % 60)) & 0xFFFF
             code = codes[s % len(codes)]
@@ -126,14 +129,22 @@ class WeatherTool:
             daily["precipitation_probability_max"].append(pop)
             daily["precipitation_sum"].append(round(pop / 20, 1) if code >= 61 else 0.0)
             daily["wind_speed_10m_max"].append(float(8 + s % 20))
+            daily["sunrise"].append(f"{d.isoformat()}T06:{10 + s % 20:02d}")
+            daily["sunset"].append(f"{d.isoformat()}T18:{5 + s % 30:02d}")
+            daily["uv_index_max"].append(float(4 + s % 7))
             for h in range(24):
                 hourly["time"].append(f"{d.isoformat()}T{h:02d}:00")
                 hourly["temperature_2m"].append(float(tmax - 6 + 6 * (1 - abs(h - 14) / 14)))
                 hourly["precipitation_probability"].append(pop)
                 hourly["weather_code"].append(code)
+                hourly["is_day"].append(1 if 6 <= h < 18 else 0)
         return {
             "timezone": "Asia/Kolkata",
-            "current": {"time": f"{today.isoformat()}T12:00", "temperature_2m": float(tmax - 2), "relative_humidity_2m": 60 + seed % 30, "weather_code": daily["weather_code"][1], "wind_speed_10m": 10.0, "precipitation": 0.0},
+            "current": {
+                "time": f"{today.isoformat()}T12:00", "temperature_2m": float(tmax - 2), "relative_humidity_2m": 60 + seed % 30,
+                "weather_code": daily["weather_code"][1], "wind_speed_10m": 10.0, "precipitation": 0.0,
+                "apparent_temperature": float(tmax - 1), "is_day": 1,
+            },
             "daily": daily,
             "hourly": hourly,
         }
@@ -176,6 +187,7 @@ class WeatherTool:
             b = min(b, len(dates) - t0 - 1)
             payload["kind"] = "range"
             payload["days"] = [day(o) for o in range(a, b + 1)]
+            payload["view"] = self._view(data, dates, t0, a, None)
             return payload
 
         if "weekday" in date:
@@ -206,4 +218,71 @@ class WeatherTool:
             }
         else:
             payload["kind"] = "day"
+        payload["view"] = self._view(data, dates, t0, offset, tod)
         return payload
+
+    @staticmethod
+    def _view(data, dates, t0, offset, tod):
+        """Phone-style display data: 24 hourly slots, a 10-day outlook and the day's sun/UV figures.
+
+        Only for the UI. Replies are still rendered from ``days`` / ``current`` / ``part`` above, so this changes
+        no answer and no benchmark. Every value is copied from the Open-Meteo response (city-local times).
+        """
+        cur = data.get("current") or {}
+        h = data.get("hourly") or {}
+        d = data.get("daily") or {}
+        times = h.get("time") or []
+        def col(src, key, i, default=None):
+            values = src.get(key) or []
+            v = values[i] if 0 <= i < len(values) else None
+            return default if v is None else v
+
+        focus = dates[min(max(t0 + offset, 0), len(dates) - 1)]
+        now_hour = (cur.get("time") or "")[:13]
+        start = None
+        if offset == 0 and not tod and now_hour:
+            start = next((i for i, t in enumerate(times) if t.startswith(now_hour)), None)
+        if start is None:
+            start = next((i for i, t in enumerate(times) if t.startswith(focus.isoformat())), 0)
+        hours = []
+        for i in range(start, min(start + 24, len(times))):
+            hh = int(times[i][11:13])
+            is_day = col(h, "is_day", i)
+            hours.append({
+                "time": times[i],
+                "temp": round(col(h, "temperature_2m", i, 0)),
+                "pop": col(h, "precipitation_probability", i, 0) or 0,
+                "code": col(h, "weather_code", i, 3),
+                "is_day": bool(is_day) if is_day is not None else 6 <= hh < 18,
+            })
+        outlook = []
+        for i in range(t0, min(t0 + 10, len(dates))):
+            outlook.append({
+                "date": dates[i].isoformat(),
+                "offset": i - t0,
+                "weekday": dates[i].weekday(),
+                "code": col(d, "weather_code", i, 3),
+                "tmax": round(col(d, "temperature_2m_max", i, 0)),
+                "tmin": round(col(d, "temperature_2m_min", i, 0)),
+                "pop": col(d, "precipitation_probability_max", i, 0) or 0,
+            })
+        fi = dates.index(focus)
+        feels = cur.get("apparent_temperature")
+        uv = col(d, "uv_index_max", fi)
+        return {
+            "timezone": data.get("timezone"),
+            "now": cur.get("time"),
+            "is_day": bool(cur["is_day"]) if cur.get("is_day") is not None else None,
+            "current_temp": round(cur["temperature_2m"]) if cur.get("temperature_2m") is not None else None,
+            "current_code": cur.get("weather_code"),
+            "feels_like": round(feels) if feels is not None else None,
+            "humidity": cur.get("relative_humidity_2m"),
+            "focus_date": focus.isoformat(),
+            "focus_offset": fi - t0,
+            "highlight": list(PARTS_OF_DAY[tod]) if tod in PARTS_OF_DAY else [],
+            "hours": hours,
+            "outlook": outlook,
+            "sunrise": col(d, "sunrise", fi),
+            "sunset": col(d, "sunset", fi),
+            "uv": round(uv, 1) if uv is not None else None,
+        }

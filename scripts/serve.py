@@ -144,6 +144,7 @@ def _weather_view(tool):
         "humidity": cur.get("humidity"),
         "wind": cur.get("wind") or (day.get("wind") if day else None),
         "days": p.get("days") or [],
+        "view": p.get("view"),
     }
     trip = p.get("trip")
     if p.get("kind") == "travel" and trip:
@@ -502,7 +503,13 @@ def main():
     ap.add_argument("--port", type=int, default=7860)
     ap.add_argument("--open", action=argparse.BooleanOptionalAction, default=True)
     ap.add_argument("--log-file", type=Path, help="also append all console output, timestamped, to this file")
+    ap.add_argument("--ui", choices=("v1", "v2"), default="v1", help="v1 = web/ (plain JS), v2 = web_v2/ (React build of frontend/)")
     args = ap.parse_args()
+    global WEB_DIR
+    if args.ui == "v2":
+        WEB_DIR = ROOT / "web_v2"
+        if not (WEB_DIR / "index.html").exists():
+            raise SystemExit("web_v2/ is missing: run `npm install` and `npm run build` in frontend/ first")
     if args.log_file:
         args.log_file.parent.mkdir(parents=True, exist_ok=True)
         log = open(args.log_file, "a", encoding="utf-8")

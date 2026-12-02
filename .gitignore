@@ -4,6 +4,8 @@ __pycache__/
 .cache/
 logs/
 reports_prepare.log
+frontend/node_modules/
+frontend/*.tsbuildinfo
 
 # Fine-tuned MuRIL encoders are about 950 MB each. GitHub rejects files over 100 MB.
 # heads.pt, the tokenizer, and dialect models are small enough to keep.
