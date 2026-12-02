@@ -1,5 +1,6 @@
 """Inference wrappers: the fine-tuned transformer NLU and a lexicon/rule baseline with the same interface."""
 
+import threading
 from pathlib import Path
 
 import torch
@@ -27,19 +28,23 @@ class TransformerNLU:
         self.model, self.tokenizer, self.meta = load_model(model_dir, self.device)
         self.model_dir = Path(model_dir)
         self.name = self.model_dir.name
+        # One forward pass at a time: the fast tokenizer is not safe to share between threads
+        # ("Already borrowed"). Only inference waits here; the rest of a request runs in parallel.
+        self._lock = threading.Lock()
 
     def predict_batch(self, token_lists):
         rows = [{"tokens": t} for t in token_lists]
-        preds = predict_rows(
-            self.model,
-            self.tokenizer,
-            rows,
-            self.meta["intents"],
-            self.meta["slots"],
-            self.meta.get("dialects"),
-            max_length=self.meta.get("max_length", 64),
-            device=self.device,
-        )
+        with self._lock:
+            preds = predict_rows(
+                self.model,
+                self.tokenizer,
+                rows,
+                self.meta["intents"],
+                self.meta["slots"],
+                self.meta.get("dialects"),
+                max_length=self.meta.get("max_length", 64),
+                device=self.device,
+            )
         for toks, p in zip(token_lists, preds):
             p["slots"] = spans_from_tags(toks, p["tags"])
         return preds

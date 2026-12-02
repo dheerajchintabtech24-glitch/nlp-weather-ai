@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=muril1" />
+  <link rel="stylesheet" href="/styles.css?v=reset1" />
 </head>
 <body>
   <div id="boot">
@@ -22,10 +22,17 @@
         <h1>NLP Weather AI</h1>
         <p>English · Hindi · Tamil</p>
       </div>
-      <div class="meta">
-        <span class="pill" id="nlu-pill">NLU</span>
-        <span class="pill ghost" id="asr-pill">Mic</span>
-        <span class="pill ghost" id="wx-pill">Weather</span>
+      <div class="top-actions">
+        <div class="meta">
+          <span class="pill" id="nlu-pill">NLU</span>
+          <span class="pill ghost" id="asr-pill">Mic</span>
+          <span class="pill ghost" id="wx-pill">Weather</span>
+        </div>
+        <span class="reset-status" id="reset-status" role="status" aria-live="polite"></span>
+        <button type="button" id="reset-btn" class="reset-btn" title="Start a new conversation in this tab" aria-label="Reset conversation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+          <span class="reset-label">Reset conversation</span>
+        </button>
       </div>
     </header>
 
@@ -171,6 +178,6 @@
       </div>
     </div>
   </div>
-  <script src="/app.js?v=mic5"></script>
+  <script src="/app.js?v=reset1"></script>
 </body>
 </html>

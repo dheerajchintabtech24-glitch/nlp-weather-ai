@@ -28,12 +28,15 @@ from weather_nlp.assistant import WeatherAssistant
 from weather_nlp.config import DIALECTS, MODELS_DIR, REPORTS_DIR, ROOT
 from weather_nlp.dialogue.canonicalize import SLOT_KEYS
 from weather_nlp.nlg.responder import condition_group
+from weather_nlp.sessions import SessionError, SessionRequired, SessionStore
 
 WEB_DIR = ROOT / "web"
-LOCK = threading.Lock()
 ASR_LOCK = threading.Lock()
-CANCELLED = set()
-BOT: WeatherAssistant | None = None
+BOT: WeatherAssistant | None = None  # the loaded models; each conversation is BOT.new_conversation()
+# Conversations, one per browser tab, issued by POST /api/session and named in the X-Session-Id header.
+# Process memory only (development-grade): bounded, idle ones expire, a restart clears them.
+STORE: SessionStore | None = None
+SESSION_HEADER = "X-Session-Id"
 ASR_MODEL = "openai/whisper-small"
 META = {}
 
@@ -267,17 +270,36 @@ class Handler(SimpleHTTPRequestHandler):
 
     def log_message(self, fmt, *args):
         # The page polls /api/health every second while it waits; logging those would bury everything else.
-        if self.path.startswith("/api/") and not self.path.startswith("/api/health"):
-            print(f"{self.command} {self.path} {fmt % args}")
+        # Only the path is logged: session IDs travel in a header and never reach the log.
+        path = urlparse(self.path).path
+        if path.startswith("/api/") and path != "/api/health":
+            print(f"{self.command} {path} {args[1] if len(args) > 1 else ''}")
 
-    def _send(self, code, payload, mime="application/json; charset=utf-8"):
+    def _send(self, code, payload, mime="application/json; charset=utf-8", headers=None):
         raw = payload if isinstance(payload, (bytes, bytearray)) else json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(raw)
+
+    def _session_error(self, e: SessionError):
+        return self._send(e.status, {"error": e.message, "code": e.code})
+
+    def _session(self, create_if_missing=False):
+        """(id, session, created) for this request's X-Session-Id. With no ID, a fresh conversation of its own
+        is created when allowed (old clients that never send one), else SessionRequired. Unknown IDs are never
+        adopted (no fixation): they get SessionExpired."""
+        sid = self.headers.get(SESSION_HEADER)
+        if not sid:
+            if not create_if_missing:
+                raise SessionRequired(f"send the {SESSION_HEADER} header from POST /api/session")
+            sid, session = STORE.create()
+            return sid, session, True
+        return sid, STORE.get(sid), False
 
     def _read_json(self):
         n = int(self.headers.get("Content-Length") or 0)
@@ -290,18 +312,26 @@ class Handler(SimpleHTTPRequestHandler):
         if path in ("/", "/index.html"):
             body = (WEB_DIR / "index.html").read_bytes()
             return self._send(200, body, "text/html; charset=utf-8")
-        if path == "/api/health":
+        if path == "/api/health":  # never touches or creates a session
             payload = {"ok": BOT is not None, **META}
             if not payload.get("nlu") and BOT is not None:
                 payload["nlu"] = BOT.nlu.name
+            if STORE is not None:
+                payload["sessions"] = {"active": len(STORE), "capacity": STORE.capacity, "ttl_seconds": STORE.ttl, "storage": "memory"}
             return self._send(200, payload)
         if path == "/api/demo":
             return self._send(200, {"steps": DEMO})
         if path == "/api/metrics":
             return self._send(200, load_metrics())
         if path == "/api/state":
-            with LOCK:
-                snap = BOT.context.state.snapshot() if BOT else {}
+            if BOT is None:
+                return self._send(503, {"error": "model still loading"})
+            try:
+                _, session, _ = self._session()
+            except SessionError as e:
+                return self._session_error(e)
+            with session.lock:
+                snap = session.bot.context.state.snapshot()
             return self._send(200, _jsonable(snap))
         return super().do_GET()
 
@@ -334,19 +364,42 @@ class Handler(SimpleHTTPRequestHandler):
             return self._send(200, {"text": text, "model": ASR_MODEL, "lang": heard or lang or "auto"})
         if BOT is None:
             return self._send(503, {"error": "model still loading"})
+        if path == "/api/session":  # a new, empty conversation for one browser tab
+            self._read_json()  # read it even when unused: an unread body aborts the connection on Windows
+            try:
+                sid, _ = STORE.create()
+            except SessionError as e:
+                return self._session_error(e)
+            return self._send(200, {"session": sid, "ttl_seconds": STORE.ttl})
         if path == "/api/reset":
-            with LOCK:
-                BOT.reset()
-                CANCELLED.clear()
-            return self._send(200, {"ok": True})
+            # Ends this tab's conversation and issues a new ID, so nothing of the old one (not even a late reply)
+            # can reach the new one. An expired or missing ID simply gets a new conversation.
+            self._read_json()
+            old = self.headers.get(SESSION_HEADER)
+            if old:
+                try:
+                    STORE.get(old)
+                    STORE.drop(old)
+                except SessionError as e:
+                    if e.code != "session_expired":
+                        return self._session_error(e)
+            try:
+                sid, _ = STORE.create()
+            except SessionError as e:
+                return self._session_error(e)
+            return self._send(200, {"ok": True, "session": sid, "ttl_seconds": STORE.ttl})
         if path == "/api/cancel":
             body = self._read_json()
             text = (body.get("text") or "").strip()
-            with LOCK:
+            try:
+                _, session, _ = self._session()
+            except SessionError as e:
+                return self._session_error(e)
+            with session.lock:
                 if text:
-                    CANCELLED.add(text)
-                undone = BOT.context.undo_last(text or None)
-                snap = BOT.context.state.snapshot()
+                    session.cancelled.add(text)
+                undone = session.bot.context.undo_last(text or None)
+                snap = session.bot.context.state.snapshot()
             return self._send(200, {"ok": True, "undone": undone, "state": _jsonable(snap)})
         if path == "/api/ask":
             body = self._read_json()
@@ -357,21 +410,26 @@ class Handler(SimpleHTTPRequestHandler):
             if reply_lang == "auto":
                 reply_lang = None
             here = body.get("here") if isinstance(body.get("here"), dict) else None
-            with LOCK:
-                if text in CANCELLED:
-                    CANCELLED.discard(text)
-                    return self._send(200, {"cancelled": True})
+            try:
+                sid, session, created = self._session(create_if_missing=True)
+            except SessionError as e:
+                return self._session_error(e)
+            issued = {SESSION_HEADER: sid} if created else None  # a client that sent no ID learns its new one
+            with session.lock:  # one request at a time per conversation; other conversations run in parallel
+                if text in session.cancelled:
+                    session.cancelled.discard(text)
+                    return self._send(200, {"cancelled": True}, headers=issued)
                 speech = body.get("speech") is True
                 choice = body.get("place_choice") if speech and isinstance(body.get("place_choice"), str) else None
-                result = BOT.handle(text, reply_lang=reply_lang, here=here, speech=speech, place_choice=choice)
-                if text in CANCELLED:
-                    CANCELLED.discard(text)
-                    BOT.context.undo_last(text)
-                    return self._send(200, {"cancelled": True})
+                result = session.bot.handle(text, reply_lang=reply_lang, here=here, speech=speech, place_choice=choice)
+                if text in session.cancelled:
+                    session.cancelled.discard(text)
+                    session.bot.context.undo_last(text)
+                    return self._send(200, {"cancelled": True}, headers=issued)
             if result.get("speech_place"):
                 # Audit line: the transcript is untouched; only the place used for the lookup changed.
                 print(f"speech place: {json.dumps(_jsonable(result['speech_place']), ensure_ascii=False)}  transcript={text!r}")
-            return self._send(200, pack(result))
+            return self._send(200, pack(result), headers=issued)
         if path == "/api/restyle":
             body = self._read_json()
             text = (body.get("text") or "").strip()
@@ -432,6 +490,21 @@ def build_bot(nlu_name: str, offline: bool, normalize: bool) -> WeatherAssistant
         }
     )
     return bot
+
+
+def configure_sessions(ttl: float, capacity: int, sweep_every: float = 60.0) -> SessionStore:
+    """The in-memory conversation store, plus a daemon thread that drops expired conversations."""
+    global STORE
+    STORE = SessionStore(lambda: BOT.new_conversation(), ttl=ttl, capacity=capacity)
+
+    def sweeper(store=STORE):
+        while True:
+            time.sleep(min(sweep_every, ttl))
+            store.sweep()
+
+    threading.Thread(target=sweeper, daemon=True, name="session-sweeper").start()
+    print(f"sessions: in memory (cleared on restart), idle TTL {ttl:.0f} s, at most {capacity}")
+    return STORE
 
 
 def load_asr(preferred: str):
@@ -504,12 +577,17 @@ def main():
     ap.add_argument("--open", action=argparse.BooleanOptionalAction, default=True)
     ap.add_argument("--log-file", type=Path, help="also append all console output, timestamped, to this file")
     ap.add_argument("--ui", choices=("v1", "v2"), default="v1", help="v1 = web/ (plain JS), v2 = web_v2/ (React build of frontend/)")
+    ap.add_argument("--session-ttl", type=float, default=float(os.environ.get("WEATHER_SESSION_TTL", 1800)),
+                    help="seconds a conversation may stay idle before it expires (env WEATHER_SESSION_TTL)")
+    ap.add_argument("--max-sessions", type=int, default=int(os.environ.get("WEATHER_MAX_SESSIONS", 500)),
+                    help="conversations kept in memory at once (env WEATHER_MAX_SESSIONS)")
     args = ap.parse_args()
     global WEB_DIR
     if args.ui == "v2":
         WEB_DIR = ROOT / "web_v2"
         if not (WEB_DIR / "index.html").exists():
             raise SystemExit("web_v2/ is missing: run `npm install` and `npm run build` in frontend/ first")
+    configure_sessions(args.session_ttl, args.max_sessions)
     if args.log_file:
         args.log_file.parent.mkdir(parents=True, exist_ok=True)
         log = open(args.log_file, "a", encoding="utf-8")

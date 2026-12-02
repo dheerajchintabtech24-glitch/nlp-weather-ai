@@ -200,6 +200,25 @@ def test_references_through_the_assistant_without_the_model():
     assert geo["tool"]["payload"]["place"]["canonical"] == "your location"
 
 
+def test_trip_without_a_start_city_asks_instead_of_assuming_one():
+    bot = WeatherAssistant(nlu=RuleNLU(), offline=True)
+    bot.handle("சென்னையில் நாளை மழை பெய்யுமா?")
+    out = bot.handle("அங்க போக எவ்வளவு நேரம் ஆகும்?")
+    assert out["tool"]["error"] == "need_origin" and out["reply_lang"] == "ta"
+    out = bot.handle("அங்க போக எவ்வளவு நேரம் ஆகும்?", here={"lat": 12.97, "lon": 77.59})
+    assert out["tool"]["payload"]["origin"]["canonical"] == "your location"
+    assert out["tool"]["payload"]["place"]["canonical"] == "Chennai"
+
+
+def test_missing_model_folder_warns_instead_of_silently_using_rules(tmp_path):
+    with pytest.warns(UserWarning, match="not found: falling back to the rule NLU"):
+        bot = WeatherAssistant.from_dirs(tmp_path / "missing_model", offline=True)
+    assert isinstance(bot.nlu, RuleNLU)
+
+
+# Per-tab conversations (sessions) are tested in tests/test_sessions.py.
+
+
 # ---------------------------------------------------------------- conversations through the deployed MuRIL model
 
 
@@ -373,6 +392,31 @@ CONVERSATIONS = [
                   T("அங்கே மழை பெய்யுமா?", "Chennai", 2, "rain", "ta"), T("उसी शहर में परसों?", "Chennai", 2, "rain", "hi")],
                  id="references-across-languages"),
 ]
+
+
+@requires_muril
+def test_conversations_share_the_model_safely_at_the_same_time(deployed):
+    import threading
+
+    base = WeatherAssistant(nlu=deployed[0], dialect_id=deployed[1], offline=True)
+    cities = ["Chennai", "Delhi", "Mumbai", "Kolkata", "Pune", "Jaipur", "Patna", "Madurai"]
+    out, errors = {}, []
+
+    def talk(city):
+        try:
+            bot = base.new_conversation()  # same loaded MuRIL, own dialogue state
+            out[city] = (outcome(bot.handle(f"weather in {city} tomorrow")), outcome(bot.handle("and the day after?")))
+        except Exception as e:  # e.g. the fast tokenizer's "Already borrowed" without the model lock
+            errors.append(repr(e))
+
+    threads = [threading.Thread(target=talk, args=(c,)) for c in cities]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert not errors
+    for city, (first, second) in out.items():
+        assert first["place"] == city and second["place"] == city and second["date"] == {"offset": 2}, (city, first, second)
 
 
 @requires_muril

@@ -3,6 +3,7 @@
 import datetime as dt
 import hashlib
 import json
+import threading
 import time
 
 import requests
@@ -32,6 +33,7 @@ class WeatherTool:
         self._forecasts = {}
         self._geo_path = CACHE_DIR / "geocode.json"
         self._geo = json.loads(self._geo_path.read_text(encoding="utf-8")) if self._geo_path.exists() else {}
+        self._geo_lock = threading.Lock()
 
     # ---------- places ----------
     def resolve_place(self, place):
@@ -71,9 +73,10 @@ class WeatherTool:
             if res:
                 g = res[0]
                 out = {"canonical": g["name"], "lat": g["latitude"], "lon": g["longitude"], "names": {"en": g["name"], "hi": surface, "ta": surface}}
-                self._geo[surface] = out
-                CACHE_DIR.mkdir(parents=True, exist_ok=True)
-                self._geo_path.write_text(json.dumps(self._geo, ensure_ascii=False, indent=1), encoding="utf-8")
+                with self._geo_lock:  # conversations share this tool; one writer at a time
+                    self._geo[surface] = out
+                    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+                    self._geo_path.write_text(json.dumps(self._geo, ensure_ascii=False, indent=1), encoding="utf-8")
                 return out
         raise WeatherError("place_not_found", surface)
 

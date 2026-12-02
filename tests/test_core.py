@@ -186,9 +186,10 @@ def test_failed_place_does_not_steal_there_from_a_later_city():
     vizag = bot.handle("What is the weather in Vizag right now?")
     assert vizag["tool"]["status"] == "ok"
     assert vizag["state"]["slots"]["place"]["canonical"] == "Visakhapatnam"
-    there = bot.handle("How long to go there?")
+    there = bot.handle("How long to go there?", here={"lat": 12.97, "lon": 77.59})  # start: the browser location
     assert there["nlu"]["intent"] == "travel_time"
     assert there["tool"]["payload"]["kind"] == "travel"
+    assert there["tool"]["payload"]["origin"]["canonical"] == "your location"
     assert there["tool"]["payload"]["place"]["canonical"] == "Visakhapatnam"
     assert "gondor" not in (there.get("response") or "").lower()
     ap = WeatherAssistant(nlu=RuleNLU(), offline=True).handle("How is the weather in Andhra Pradesh right now?")
@@ -199,6 +200,11 @@ def test_failed_place_does_not_steal_there_from_a_later_city():
 def test_travel_followup_keeps_place_across_languages():
     bot = WeatherAssistant(nlu=RuleNLU(), offline=True)
     bot.handle("what's the weather in Chennai tomorrow")
+    # No start city said and no browser location: ask for it (in the question's language), never assume one.
+    ask = bot.handle("वहाँ पहुँचने में कितना समय लगेगा?")
+    assert ask["tool"]["error"] == "need_origin" and ask["reply_lang"] == "hi" and "कहाँ से" in ask["response"]
+    assert ask["state"]["slots"]["place"]["canonical"] == "Chennai"
+    assert bot.handle("मैं बेंगलुरु में हूँ")["tool"]["payload"]["kind"] == "origin"
     hi = bot.handle("वहाँ पहुँचने में कितना समय लगेगा?")
     assert hi["lang"] == "hi" and hi["nlu"]["intent"] == "travel_time"
     trip = hi["tool"]["payload"]

@@ -30,8 +30,7 @@ DIALECTS = {
 WEATHER_INTENT = "weather_query"
 WEATHER_SLOTS = ("place_name", "date", "time", "timeofday", "weather_descriptor")
 
-DEFAULT_LOCATION = "Bengaluru"
-FORECAST_DAYS = 16
+FORECAST_DAYS = 16  # there is deliberately no default location: no city means browser location, else ask
 
 
 def dialect_label(lang: str, dialect: str) -> str:

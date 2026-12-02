@@ -37,6 +37,40 @@ let askAbort = null;
 let inflightText = "";
 let lastTurn = null;
 let here = null;
+// This tab's conversation: an ID the server issues (POST /api/session), sent as X-Session-Id. It lives only in
+// this variable, never in storage, so a refresh or a duplicated tab starts a conversation of its own.
+let sessionId = null;
+
+async function newSession(path = "/api/session") {
+  const res = await fetch(path, { method: "POST", headers: sessionHeaders() });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.session) throw new Error(data.error || "could not start a conversation");
+  sessionId = data.session;
+}
+
+function sessionHeaders() {
+  const h = { "Content-Type": "application/json" };
+  if (sessionId) h["X-Session-Id"] = sessionId;
+  return h;
+}
+
+// POST in this tab's conversation. If the server no longer has it (idle too long, or restarted), start a new one,
+// say so in the thread, and send the request once more there.
+async function sessionPost(path, body, signal) {
+  if (!sessionId) await newSession();
+  const send = () => fetch(path, { method: "POST", headers: sessionHeaders(), signal, body: JSON.stringify(body) });
+  let res = await send();
+  if (res.status === 410 || res.status === 400) {
+    const err = await res.clone().json().catch(() => ({}));
+    if (err.code === "session_expired" || err.code === "invalid_session") {
+      sessionId = null;
+      await newSession();
+      addBubble("bot", "The earlier conversation had expired, so this question starts a new one.", [{ text: "new conversation" }]);
+      res = await send();
+    }
+  }
+  return res;
+}
 let micArmed = false;
 let micStarting = false;
 let micLatched = false; // a quick tap keeps listening until the next tap
@@ -469,16 +503,18 @@ function stopAsk() {
     const stop = turn.bot.querySelector(".msg-stop");
     if (stop) stop.remove();
   }
-  fetch("/api/cancel", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
-  })
-    .then((r) => r.json())
-    .then((res) => {
-      if (res && res.state) renderSlots(res.state, {});
+  if (sessionId) {
+    fetch("/api/cancel", {
+      method: "POST",
+      headers: sessionHeaders(),
+      body: JSON.stringify({ text }),
     })
-    .catch(() => {});
+      .then((r) => r.json())
+      .then((res) => {
+        if (res && res.state) renderSlots(res.state, {});
+      })
+      .catch(() => {});
+  }
   $("#q").focus();
 }
 
@@ -497,18 +533,17 @@ async function ask(text, replyLang, via, heardLang, choice) {
   lastTurn = { text, user: userBubble, bot: null };
   runStages(NLP_STEPS, "Understanding the question");
   try {
-    const res = await fetch("/api/ask", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: askAbort.signal,
-      body: JSON.stringify({
+    const res = await sessionPost(
+      "/api/ask",
+      {
         text,
         reply_lang: replyLang || "auto",
         here,
         speech: via === "speech",
         place_choice: choice ? choice.canonical : undefined,
-      }),
-    });
+      },
+      askAbort.signal
+    );
     const data = await res.json();
     if (gen !== askGen) return;
     if (data.cancelled) {
@@ -552,9 +587,17 @@ async function ask(text, replyLang, via, heardLang, choice) {
   }
 }
 
+// Returns false (and changes nothing) if the server could not reset this tab's conversation.
 async function resetConversation() {
+  if (sessionId) {
+    // The server ends this tab's conversation and issues a new ID, which replaces the old one in memory.
+    try {
+      await newSession("/api/reset");
+    } catch {
+      return false;
+    }
+  }
   lastTurn = null;
-  await fetch("/api/reset", { method: "POST" });
   $("#thread").innerHTML = "";
   $("#empty").hidden = false;
   $("#fact-lang").textContent = "—";
@@ -570,6 +613,60 @@ async function resetConversation() {
   const overlay = $("#listen");
   if (overlay) overlay.hidden = true;
   stopSpeaking();
+  return true;
+}
+
+// Reset button: with messages on screen the first click asks to confirm (the button turns solid for 4 s);
+// one reset at a time; an answer still in flight is dropped, not shown in the new conversation.
+let resetting = false;
+let resetConfirmTimer = null;
+let resetStatusTimer = null;
+
+function setResetStatus(text, isError) {
+  const el = $("#reset-status");
+  el.textContent = text;
+  el.classList.toggle("error", !!isError);
+  clearTimeout(resetStatusTimer);
+  if (text) resetStatusTimer = setTimeout(() => (el.textContent = ""), isError ? 6000 : 2500);
+}
+
+function disarmReset() {
+  clearTimeout(resetConfirmTimer);
+  const btn = $("#reset-btn");
+  btn.classList.remove("confirm");
+  btn.querySelector(".reset-label").textContent = "Reset conversation";
+}
+
+async function onResetClick() {
+  const btn = $("#reset-btn");
+  if (resetting) return;
+  if ($("#thread").children.length && !btn.classList.contains("confirm")) {
+    btn.classList.add("confirm");
+    btn.querySelector(".reset-label").textContent = "Click again to reset";
+    setResetStatus("");
+    resetConfirmTimer = setTimeout(disarmReset, 4000);
+    return;
+  }
+  disarmReset();
+  resetting = true;
+  btn.disabled = true;
+  btn.classList.add("busy");
+  askGen += 1; // a reply still on its way belongs to the old conversation
+  if (askAbort) {
+    askAbort.abort();
+    askAbort = null;
+  }
+  armStop("");
+  try {
+    const ok = await resetConversation();
+    setResetStatus(ok ? "New conversation started" : "Could not reset. Check the connection and try again.", !ok);
+  } finally {
+    clearStop();
+    resetting = false;
+    btn.disabled = false;
+    btn.classList.remove("busy");
+    $("#q").focus();
+  }
 }
 
 function floatToWav(float32, sampleRate) {
@@ -896,6 +993,7 @@ async function boot() {
       `<button class="chip${c.dialect ? " dialect" : ""}${c.travel ? " travel" : ""}" type="button" data-i="${i}"><em>${escapeHtml(c.tag)}</em><span>${escapeHtml(c.q)}</span></button>`
   ).join("");
   $("#info-btn").addEventListener("click", () => setInfoOpen(true));
+  $("#reset-btn").addEventListener("click", onResetClick);
   $("#info-close").addEventListener("click", () => setInfoOpen(false));
   $("#info-panel").addEventListener("click", (e) => {
     if (e.target === $("#info-panel")) setInfoOpen(false);

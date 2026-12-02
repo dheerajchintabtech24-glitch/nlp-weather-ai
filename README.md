@@ -4,6 +4,9 @@ Implementation of the project described in *Context-Aware NLP-Based Weather AI A
 Low-Resource Indian Languages* extended with **regional dialect support**
 for Hindi (Bhojpuri-influenced, Haryanvi, Bambaiya) and Tamil (Chennai, Kongu, Madurai, Nellai).
 
+**Live:** https://weatherassistant-ai.up.railway.app (Railway; sleeps when idle, so the first request after a
+quiet spell takes about a minute). Deployment files and notes: [deploy/railway](deploy/railway/README.md).
+
 ```
 speech (Whisper, optional)
   -> Unicode normalisation + script language ID                      preprocessing/
@@ -476,7 +479,36 @@ everything the code uses) is [REFERENCES.md](REFERENCES.md).
   recognised. Romanised "kal" follows the same tense rule as कल ("kal barish hui thi" is yesterday).
 - Location: a weather question with no city, or about "home", uses the browser's location when the page
   shares it; otherwise the assistant asks which city (`ask_place`). It never answers for a default city.
-  Only a trip with no known start city still measures from Bengaluru.
+  Trips work the same way: with no start city said ("I'm in Delhi") and no browser location, the assistant
+  asks where you are starting from (`need_origin`). There is no default location anywhere in the code.
+- Conversations (sessions, `weather_nlp/sessions.py`): one per browser tab, nothing shared.
+  - The server issues the ID: `POST /api/session` returns `{"session", "ttl_seconds"}`, a
+    `secrets.token_urlsafe(32)` value (256 random bits). Clients send it in the `X-Session-Id` header on
+    `/api/ask`, `/api/cancel`, `/api/reset` and `GET /api/state`. It never appears in a URL or in the log.
+  - The page keeps the ID in a JavaScript variable only (no cookie, no storage), so every tab, every
+    refresh and every duplicated tab gets a conversation of its own. A cookie would be shared by all tabs.
+  - A malformed ID gets 400 `invalid_session`; an ID the server did not issue, or one that expired, gets
+    410 `session_expired` and is never adopted (no session fixation). The page then starts a new
+    conversation, says so in the thread, and sends the question again.
+  - `/api/ask` without an ID gets a new conversation of its own and its ID in the `X-Session-Id` response
+    header (old clients keep working, but never share). `/api/cancel` and `/api/state` without an ID get
+    400 `session_required`. `/api/reset` ends the conversation and returns a new ID. `/api/health` never
+    creates a session and reports `sessions: {active, capacity, ttl_seconds, storage}`.
+  - Lifetime: a conversation expires after `--session-ttl` seconds idle (default 1800, env
+    `WEATHER_SESSION_TTL`); a sweeper drops expired ones every minute. At most `--max-sessions` are kept
+    (default 500, env `WEATHER_MAX_SESSIONS`); when full, the least recently used idle one is evicted, and
+    if every one is busy the request gets 503 `server_busy`.
+  - Concurrency: each conversation has its own lock, so two requests of one tab run one after the other;
+    different tabs run in parallel. Only the MuRIL forward pass is serialised (the fast tokenizer is not
+    thread-safe), and the shared geocode cache file has its own lock.
+  - Storage is process memory: bounded, and lost on restart (development-grade, not durable). Surviving a
+    restart needs a store the project does not have yet, e.g. a SQLite table in `.cache/`
+    (session-ID hash, dialogue state as JSON, last-used time) or Redis; that is a new schema/service and
+    has not been added. Without it, a restart shows the "conversation expired" note and starts fresh.
+  - Not covered: rate limiting (a client creating thousands of sessions can push idle ones out), and
+    the ID travels in plain text unless the site is served over HTTPS.
+- A missing model folder passed to `WeatherAssistant.from_dirs` (for example `scripts/chat.py --nlu <name>`)
+  now raises a visible warning before falling back to the rule NLU; `serve.py` reports it in `/api/health`.
 - Follow-ups: MuRIL labels about half of short follow-ups as another intent (datetime, qa …). Once the
   conversation has had a weather turn, a turn led by a follow-up word ("and", "what about", "और",
   "அப்போ") continues it even when no slot is read, and a misread turn does not end it.

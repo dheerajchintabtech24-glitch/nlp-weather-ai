@@ -5,9 +5,10 @@ dialect forms) it does not help; keep --normalize only as an ablation / for muri
 """
 
 import copy
+import warnings
 from pathlib import Path
 
-from .config import DEFAULT_LOCATION, DIALECTS, MODELS_DIR, WEATHER_INTENT
+from .config import DIALECTS, MODELS_DIR, WEATHER_INTENT
 from .dialect.identifier import DialectIdentifier
 from .dialogue import Canonicalizer, ContextManager
 from .dialogue.canonicalize import HOME
@@ -50,6 +51,8 @@ class WeatherAssistant:
 
     @classmethod
     def from_dirs(cls, nlu_dir: Path = None, dialect_model: Path = None, **kw):
+        if nlu_dir and not Path(nlu_dir).exists():
+            warnings.warn(f"NLU model folder {nlu_dir} not found: falling back to the rule NLU", stacklevel=2)
         nlu = TransformerNLU(nlu_dir) if nlu_dir and Path(nlu_dir).exists() else RuleNLU()
         dialect_model = Path(dialect_model) if dialect_model else MODELS_DIR / "dialect_id" / "svm.joblib"
         dialect_id = DialectIdentifier.load(dialect_model) if dialect_model.exists() else None
@@ -57,6 +60,12 @@ class WeatherAssistant:
 
     def reset(self):
         self.context.reset()
+
+    def new_conversation(self) -> "WeatherAssistant":
+        """Another conversation on the same loaded models: only the dialogue state is its own."""
+        other = copy.copy(self)
+        other.context = ContextManager(carry_over=self.context.carry_over)
+        return other
 
     def identify_dialect(self, text, lang, nlu=None):
         if self.dialect_id is not None:
@@ -250,9 +259,11 @@ class WeatherAssistant:
             if not ContextManager._resolved(carried):
                 carried = self.context.resolved_place
             dest_slot = dest_mention or carried
-            origin_slot = origin_mention or self.context.origin or self._here(here) or {"canonical": DEFAULT_LOCATION, "surface": DEFAULT_LOCATION}
+            origin_slot = origin_mention or self.context.origin or self._here(here)
             if not dest_slot or not (dest_slot.get("canonical") or dest_slot.get("surface")):
                 result = {"status": "error", "error": "need_place", "detail": ""}
+            elif not origin_slot:  # no start city said and no browser location: ask, never assume one
+                result = {"status": "error", "error": "need_origin", "detail": ""}
             else:
                 try:
                     origin = self.weather.resolve_place(origin_slot)
